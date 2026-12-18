@@ -1,12 +1,12 @@
 # Plan: Apron MVP, chạy song song bằng Orca workers
-Doc: APRON-PLAN-002    Version: v3    Updated: 2026-12-18 09:59
+Doc: APRON-PLAN-002    Version: v4    Updated: 2026-12-18 10:22
 Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: approved    Type: plan    Approved by: người dùng, 2026-12-18 09:29
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Supersedes: docs/plans/2026-12-18-apron-tauri.md (APRON-PLAN-001, bản chạy một phiên)
 Review round: 0
 
 ## Overview
-Làm MVP từ khung tới gói `.deb` bằng nhiều worker chạy song song. Lead (Claude, phiên này) giữ hợp đồng chung, gộp code, nghiệm thu từng AC. Worker viết code là `claude`; worker review là `antigravity` (khác provider với người viết). Mỗi worker có worktree và nhánh riêng; chỉ lead gộp vào `main` và push.
+Làm MVP từ khung tới gói `.deb` bằng nhiều worker chạy song song. Lead (Claude, phiên này) giữ hợp đồng chung, gộp code, nghiệm thu từng AC. Worker viết code là `antigravity` với model `gemini-4-hydrogen`, effort `medium` (người dùng chọn 2026-12-18); review do subagent `reviewer` của Claude làm (khác provider với người viết). Mỗi worker có worktree và nhánh riêng; chỉ lead gộp vào `main` và push.
 
 Đồ thị phụ thuộc:
 
@@ -60,12 +60,12 @@ Depends on: cài xong `trunk`
 Write scope (sole owner): toàn repo    Off limits: `docs/specs/`
 Shared interface/resource: định nghĩa hợp đồng chung
 Status: done (2026-12-18 09:59)
-Evidence: `verify-receipt run full -- scripts/verify.sh full` exit 0 (fmt, clippy host + wasm, 2 test, `trunk build --release`, `Apron_0.1.0_amd64.deb` 4.37 MiB). `cargo tauri dev` chạy `target/debug/apron`; không chụp được cửa sổ vì GNOME Wayland chặn screenshot, nên chụp UI stub qua Playwright ở `localhost:1420`. Icon app là bản tạm, T11 thay.
+Evidence: người dùng chạy `cargo tauri dev` và xác nhận cửa sổ mở (2026-12-18). `verify-receipt run full -- scripts/verify.sh full` exit 0 (fmt, clippy host + wasm, 2 test, `trunk build --release`, `Apron_0.1.0_amd64.deb` 4.37 MiB). `cargo tauri dev` chạy `target/debug/apron`; không chụp được cửa sổ vì GNOME Wayland chặn screenshot, nên chụp UI stub qua Playwright ở `localhost:1420`. Icon app là bản tạm, T11 thay.
 
 ### Checkpoint: sau wave 0
 - [x] Hợp đồng đã chốt và commit trên `main`; worker wave 1 tách nhánh từ commit này
 
-### Wave 1 (5 worker `claude` song song; khởi động 4, worker thứ 5 bắt đầu khi có worker xong)
+### Wave 1 (5 worker `antigravity` song song; khởi động 4, worker thứ 5 bắt đầu khi có worker xong)
 
 ### Task 2: Module cấu hình
 Type: implement    Size: S
@@ -121,7 +121,7 @@ Status: todo
 - [ ] Gộp T2–T6 vào `main`, `scripts/verify.sh changed` qua trên bản gộp
 - [ ] Lead xem nhanh UI gộp; lệch bản vẽ thì gửi lại worker trước khi sang wave 2
 
-### Wave 2 (3 worker `claude` song song)
+### Wave 2 (3 worker `antigravity` song song)
 
 ### Task 7: Lệnh Tauri và trạng thái app
 Type: implement    Size: L
@@ -181,7 +181,7 @@ Status: todo
 ### Task 12: Hoàn thiện giao diện và DESIGN.md
 Type: implement    Size: M
 Covers: AC17, AC18
-Description: Worker `claude` chạy `impeccable critique`, `audit`, `detect` trên app thật, sửa điểm chặn, viết `DESIGN.md` từ UI đã dựng.
+Description: Worker `antigravity` chạy `impeccable critique`, `audit`, `detect` trên app thật, sửa điểm chặn, viết `DESIGN.md` từ UI đã dựng.
 Acceptance: - [ ] `impeccable detect` không còn mức chặn - [ ] có `DESIGN.md`
 Verify: - [ ] chụp màn hình trước/sau
 Depends on: 10
@@ -190,7 +190,7 @@ Status: todo
 
 ### Wave 4: review và nghiệm thu
 
-### Task 13: Review độc lập (4 worker `antigravity` song song, chỉ đọc)
+### Task 13: Review độc lập (4 subagent `reviewer` của Claude song song, chỉ đọc)
 Type: review    Size: M
 Covers: AC1–AC20
 Description: Mỗi worker một mục đích, kèm `~/.agents/briefs/review.md`, spec và AC: (a) correctness backend với `backend-verification-review`; (b) correctness frontend với `frontend-verification-review`; (c) security với `security-and-hardening` (lệnh Tauri, capabilities, CSP, chạy lệnh shell, đọc `/proc`); (d) UI với `ui-ux-checklist` (bước cuối, chạy sau T12). Reviewer chỉ chặn khi AC chưa đạt hoặc lỗi có cách tái hiện cụ thể.
@@ -201,7 +201,7 @@ Write scope: không (chỉ đọc)
 Status: todo
 
 ### Sửa sau review
-Lead gửi từng phát hiện chặn về worker đã viết phần đó (`send` tới dispatch cũ). Tối đa 2 vòng sửa-review; ghi số vòng ở đầu plan. Sau vòng 2 còn tồn đọng thì dừng và báo người dùng.
+Lead gửi từng phát hiện chặn về worker `antigravity` đã viết phần đó (`send` tới dispatch cũ). Tối đa 2 vòng sửa-review; ghi số vòng ở đầu plan. Sau vòng 2 còn tồn đọng thì dừng và báo người dùng.
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
