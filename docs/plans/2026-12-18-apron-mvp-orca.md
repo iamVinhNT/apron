@@ -3,7 +3,7 @@ Doc: APRON-PLAN-002    Version: v4    Updated: 2026-12-18 10:22
 Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: approved    Type: plan    Approved by: người dùng, 2026-12-18 09:29
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Supersedes: docs/plans/2026-12-18-apron-tauri.md (APRON-PLAN-001, bản chạy một phiên)
-Review round: 1 (backend, frontend, security chạy 2026-12-18 trên `f3a0ea8`; UI chạy sau T12)
+Review round: 2 (vòng 1 trên `f3a0ea8`/`4487555`; sửa gộp `145d345` và `291a3bf`; vòng 2 đang chạy)
 
 ## Overview
 Làm MVP từ khung tới gói `.deb` bằng nhiều worker chạy song song. Lead (Claude, phiên này) giữ hợp đồng chung, gộp code, nghiệm thu từng AC. Worker viết code là `antigravity` với model `gemini-4-hydrogen`, effort `medium` (người dùng chọn 2026-12-18); review do subagent `reviewer` của Claude làm (khác provider với người viết). Mỗi worker có worktree và nhánh riêng; chỉ lead gộp vào `main` và push.
@@ -227,6 +227,10 @@ Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách
 - UI: BLOCK, 4 lỗi: thẻ thiếu chữ trạng thái; `#ffb000` dùng cho cổng bị chiếm đã xem; chữ cổng bị chiếm đè nút; viền ô nhập 1.2:1.
 - Sửa: worker `ctx_66cb17525ef6` (nhánh `apron-fix-be`, tách từ `4487555`), kèm 2 việc nhỏ: không giữ mutex khi gửi thông báo; chỉ nhận tên script an toàn.
 - Sửa UI: worker `ctx_61e83cbe778a` (nhánh `apron-fix-ui`, tách từ `6d0b165`), kèm hiệu năng log, mã ANSI 38/48, Ctrl+F khi form mở, đóng form do kéo chọn chữ.
+
+### Review vòng 2
+- Security trên `145d345`: PASS (lỗi kill nhầm group đã đóng; theo dõi: tên script bắt đầu bằng `-`, test cho nhánh kiểm danh tính lúc dừng).
+- Backend, frontend, UI: đang chạy (lượt backend đầu bị giới hạn API, chạy lại).
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
