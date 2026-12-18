@@ -10,7 +10,7 @@ colors:
   log-bg: "#0a0b0e"
   line: "#23262e"
   line-strong: "#2c303b"
-  field-line: "#606778"
+  field-line: "#6a7183"
   text: "#eceef3"
   text-dim: "#9aa0ad"
   text-mute: "#828998"
@@ -115,7 +115,7 @@ Apron lấy cảm hứng từ các công cụ lập trình hiện đại như Li
 - **Panel Raised (`panel-2`, `#1d2029`):** Nền dòng dự án đang chọn ở sidebar, tab log đang bật và trạng thái hover.
 - **Log Deep (`log-bg`, `#0a0b0e`):** Nền vùng cuộn log để tăng độ tách bạch cho chữ monospace và bảng màu ANSI 16 màu.
 - **Hairlines (`line` `#23262e`, `line-strong` `#2c303b`):** Đường kẻ phân tách khu vực và viền thẻ.
-- **Control Borders (`field-line`, `#606778`):** Viền ô nhập liệu và nút bấm, đạt tương phản `>= 3.13:1` trên mọi bề mặt tối.
+- **Control Borders (`field-line`, `#6a7183`):** Viền ô nhập liệu và nút bấm, đạt tương phản `>= 3.2:1` trên mọi bề mặt tối, kể cả dòng đang chọn và dòng cần xem.
 - **Ink Text (`text` `#eceef3`, `text-dim` `#9aa0ad`, `text-mute` `#828998`, `cmd-text` `#c3c8d3`):** Phân cấp rõ ràng, mọi cặp chữ đều đạt `>= 4.5:1` WCAG AA.
 
 ### Semantic Status

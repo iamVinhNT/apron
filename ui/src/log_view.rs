@@ -581,9 +581,12 @@ pub fn LogView(
                                     .filter_map(|&(p_idx, l_idx)| bufs.get_entry(p_idx, l_idx))
                                     .map(|entry| {
                                         let line = &entry.line;
-                                        let is_new = entry.arrived_ms > 0
-                                            && render_now.saturating_sub(entry.arrived_ms) < 1200;
+                                        // Rows are rebuilt on every render; a negative delay makes a
+                                        // rebuilt row continue its fade instead of replaying it.
+                                        let age = render_now.saturating_sub(entry.arrived_ms);
+                                        let is_new = entry.arrived_ms > 0 && age < 1200;
                                         let line_cls = if is_new { "log-line new" } else { "log-line" };
+                                        let fade_style = is_new.then(|| format!("animation-delay:-{age}ms"));
                                         let ts_str = view::fmt_clock(line.ts);
                                         let proc_str = if show_proc {
                                             Some(line.process_id.clone())
@@ -592,7 +595,7 @@ pub fn LogView(
                                         };
                                         let spans = ansi::parse(&line.text);
                                         view! {
-                                            <div class=line_cls>
+                                            <div class=line_cls style=fade_style>
                                                 <span class="log-t">{ts_str}</span>
                                                 {proc_str.map(|p| view! { <span class="log-p">{p}</span> })}
                                                 {spans

@@ -75,12 +75,10 @@
 }
 
 .sum span {
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.25;
   color: var(--text-dim);
   display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .sidebar-error {
@@ -430,10 +428,6 @@
 
   .sum > div {
     padding: 7px 8px;
-  }
-
-  .sum span {
-    font-size: 11px;
   }
 
   .head {

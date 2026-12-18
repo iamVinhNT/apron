@@ -57,7 +57,7 @@
 }
 
 .prev-note {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--text-dim);
 }
 
@@ -100,10 +100,9 @@
   gap: 6px;
 }
 
-/* Unseen change on a process row: amber border highlight without breaking readability. */
+/* Unseen change on a process row: amber tint; the status icon and text carry the meaning. */
 .br.alert {
   background: #221d12;
-  box-shadow: inset 3px 0 0 var(--warn);
 }
 
 /* Log viewer */
