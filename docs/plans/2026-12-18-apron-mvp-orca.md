@@ -203,7 +203,7 @@ Acceptance: - [ ] `impeccable detect` không còn mức chặn - [ ] có `DESIGN
 Verify: - [ ] chụp màn hình trước/sau
 Depends on: 10
 Write scope (sole owner): `ui/style/`, `ui/src/` (chỉ phần trình bày), `DESIGN.md`
-Status: todo
+Status: done (`impeccable detect` rỗng; ảnh trước/sau trong `.playwright-mcp/t12/`; có `DESIGN.md`; gộp `4487555`)
 
 ### Wave 4: review và nghiệm thu
 
@@ -219,6 +219,12 @@ Status: todo
 
 ### Sửa sau review
 Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách từ `main` (worktree cũ đã dọn ngay sau khi gộp, theo yêu cầu người dùng 2026-12-18). Tối đa 2 vòng sửa-review; ghi số vòng ở đầu plan. Sau vòng 2 còn tồn đọng thì dừng và báo người dùng.
+
+### Kết quả review vòng 1
+- Security: BLOCK, 1 lỗi: nhận lại process group từ `state.json` chỉ dựa vào group còn sống, có thể kill nhầm group khác.
+- Backend: BLOCK, 5 lỗi: khay thiếu dự án lúc mở; nhận lại group không kiểm danh tính (trùng security); lưu khi file cấu hình hỏng ghi đè file; `stop_process` ghi đè trạng thái lần chạy mới; sửa dự án bỏ process đang chạy làm rò group.
+- Frontend, UI: đang chạy.
+- Sửa: worker `ctx_66cb17525ef6` (nhánh `apron-fix-be`, tách từ `4487555`), kèm 2 việc nhỏ: không giữ mutex khi gửi thông báo; chỉ nhận tên script an toàn.
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
