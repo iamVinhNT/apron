@@ -227,6 +227,7 @@ pub fn App() -> impl IntoView {
                             type="button"
                             class="app-error-close"
                             aria-label="Đóng thông báo lỗi"
+                            title="Đóng thông báo lỗi"
                             on:click=move |_| errors.set(None)
                         >
                             "×"

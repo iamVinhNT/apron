@@ -11,7 +11,7 @@
 .bh,
 .br {
   display: grid;
-  grid-template-columns: 76px minmax(68px, auto) minmax(90px, 1fr) 76px 72px minmax(116px, auto) auto;
+  grid-template-columns: 76px 88px minmax(120px, 1fr) 116px 72px 156px 76px;
   gap: 12px;
   align-items: center;
   padding: 9px 16px;
@@ -19,6 +19,10 @@
 
 .bh {
   background: var(--panel-2);
+}
+
+.bh.lb {
+  color: var(--text-dim);
 }
 
 .br {
@@ -33,6 +37,7 @@
 .br .v {
   font-weight: 700;
   font-size: 16px;
+  white-space: nowrap;
 }
 
 .proc-cell {
@@ -202,6 +207,11 @@
   scrollbar-color: var(--panel-2) var(--bg-deep);
 }
 
+.log:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .log ::selection {
   background: var(--text);
   color: var(--bg-deep);
@@ -303,3 +313,12 @@
 .bg-13 { background: #4c327a; }
 .bg-14 { background: #1d576b; }
 .bg-15 { background: #575757; }
+
+@media (max-width: 1120px) {
+  .bh,
+  .br {
+    grid-template-columns: 70px 76px minmax(90px, 1fr) 108px 64px 136px 74px;
+    gap: 10px;
+    padding: 9px 14px;
+  }
+}

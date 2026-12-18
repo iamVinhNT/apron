@@ -16,15 +16,31 @@ use wasm_bindgen::JsCast;
 const LINE_HEIGHT: f64 = 22.0;
 const OVERSCAN: usize = 15;
 
+fn has_error_keyword(lower: &str) -> bool {
+    if lower.contains("err!") || lower.contains("fatal") || lower.contains("panic") {
+        return true;
+    }
+    let mut offset = 0;
+    while let Some(rel) = lower[offset..].find("error") {
+        let idx = offset + rel;
+        let before = lower[..idx].trim_end();
+        let zero_or_no = before
+            .rsplit(|c: char| !c.is_ascii_alphanumeric())
+            .next()
+            .is_some_and(|tok| tok == "0" || tok == "no");
+        if !zero_or_no {
+            return true;
+        }
+        offset = idx + "error".len();
+    }
+    false
+}
+
 fn is_error_line(line: &LogLine, stripped: &str) -> bool {
     if line.stream == Stream::Stderr {
         return true;
     }
-    let lower = stripped.to_ascii_lowercase();
-    lower.contains("error")
-        || lower.contains("err!")
-        || lower.contains("fatal")
-        || lower.contains("panic")
+    has_error_keyword(&stripped.to_ascii_lowercase())
 }
 
 fn span_class(span: &ansi::Span) -> String {
@@ -311,7 +327,9 @@ pub fn LogView(
                     node_ref=log_ref
                     class="log mono"
                     role="log"
+                    aria-label="Nội dung log"
                     aria-live="off"
+                    tabindex="0"
                     on:scroll=move |_| {
                         if let Some(el) = log_ref.get() {
                             let st = el.scroll_top() as f64;
@@ -406,5 +424,63 @@ pub fn LogView(
                 </Show>
             </div>
         </section>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stdout_line(text: &str) -> LogLine {
+        LogLine {
+            project_id: "p".into(),
+            process_id: "r".into(),
+            ts: 0,
+            stream: Stream::Stdout,
+            text: text.into(),
+        }
+    }
+
+    #[test]
+    fn error_filter_ignores_zero_errors_and_matches_real_errors() {
+        assert!(!is_error_line(
+            &stdout_line("Found 0 errors. Watching for file changes."),
+            "Found 0 errors. Watching for file changes."
+        ));
+        assert!(!is_error_line(
+            &stdout_line("0 errors, 0 warnings"),
+            "0 errors, 0 warnings"
+        ));
+        assert!(!is_error_line(
+            &stdout_line("no errors found"),
+            "no errors found"
+        ));
+
+        assert!(is_error_line(
+            &stdout_line("Error: EADDRINUSE"),
+            "Error: EADDRINUSE"
+        ));
+        assert!(is_error_line(
+            &stdout_line("TypeError: undefined is not a function"),
+            "TypeError: undefined is not a function"
+        ));
+        assert!(is_error_line(
+            &stdout_line("npm ERR! code 1"),
+            "npm ERR! code 1"
+        ));
+        assert!(is_error_line(
+            &stdout_line("FATAL: database down"),
+            "FATAL: database down"
+        ));
+        assert!(is_error_line(
+            &stdout_line("panic: runtime error"),
+            "panic: runtime error"
+        ));
+
+        let stderr_line = LogLine {
+            stream: Stream::Stderr,
+            ..stdout_line("Found 0 errors")
+        };
+        assert!(is_error_line(&stderr_line, "Found 0 errors"));
     }
 }

@@ -108,20 +108,19 @@ pub fn Pass(
                 })
                 .collect();
 
-            let launch_cmds: Vec<&str> = p
+            let launch_cmds: Vec<(String, String)> = p
                 .processes
                 .iter()
                 .filter(|pr| pr.start_with_project)
-                .map(|pr| pr.command.as_str())
+                .map(|pr| (pr.name.clone(), pr.command.clone()))
                 .collect();
-            let cmd_text = if launch_cmds.is_empty() {
+            let launch_cmds = if launch_cmds.is_empty() {
                 p.processes
                     .iter()
-                    .map(|pr| pr.command.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" & ")
+                    .map(|pr| (pr.name.clone(), pr.command.clone()))
+                    .collect()
             } else {
-                launch_cmds.join(" & ")
+                launch_cmds
             };
 
             let id_run = p.id.clone();
@@ -176,7 +175,19 @@ pub fn Pass(
 
                     <div class="pass-stub">
                         <div class="lb">"Lệnh khởi chạy"</div>
-                        <div class="code mono">{cmd_text}</div>
+                        <div class="code mono">
+                            {launch_cmds
+                                .into_iter()
+                                .map(|(proc_name, proc_cmd)| {
+                                    view! {
+                                        <div class="code-line">
+                                            <span class="code-proc">{proc_name}</span>
+                                            <span class="code-cmd">{proc_cmd}</span>
+                                        </div>
+                                    }
+                                })
+                                .collect_view()}
+                        </div>
                         <div class="pass-acts">
                             {if any_active {
                                 view! {

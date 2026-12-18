@@ -117,11 +117,16 @@ pub fn Board(project: Signal<Option<Project>>, states: Signal<Vec<ProcessState>>
                             .unwrap_or(ProcessStatus::Stopped);
                         let unseen = state.as_ref().is_some_and(|s| s.unseen);
                         let from_prev = state.as_ref().is_some_and(|s| s.from_previous_session);
-                        let started = state
-                            .as_ref()
-                            .and_then(|s| s.started_at)
-                            .map(view::fmt_clock)
-                            .unwrap_or_else(|| "—".into());
+                        let active = view::is_active(&status);
+                        let started = if active {
+                            state
+                                .as_ref()
+                                .and_then(|s| s.started_at)
+                                .map(view::fmt_clock)
+                        } else {
+                            None
+                        }
+                        .unwrap_or_else(|| "—".into());
                         let ports = view::shown_ports(&row.process.ports, state.as_ref());
                         let ports_str = if ports.is_empty() {
                             "—".into()
@@ -138,7 +143,6 @@ pub fn Board(project: Signal<Option<Project>>, states: Signal<Vec<ProcessState>>
                             .map(|p| p.to_string())
                             .unwrap_or_else(|| "—".into());
 
-                        let active = view::is_active(&status);
                         let st_class = view::status_class(&status);
                         let st_icon = view::status_icon(&status);
                         let st_label = view::status_label(&status);
