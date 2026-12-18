@@ -1,6 +1,6 @@
 # Plan: Apron MVP, chạy song song bằng Orca workers
-Doc: APRON-PLAN-002    Version: v1    Updated: 2026-12-18 09:28
-Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: draft    Type: plan
+Doc: APRON-PLAN-002    Version: v2    Updated: 2026-12-18 09:29
+Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: approved    Type: plan    Approved by: người dùng, 2026-12-18 09:29
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Supersedes: docs/plans/2026-12-18-apron-tauri.md (APRON-PLAN-001, bản chạy một phiên)
 Review round: 0
@@ -221,4 +221,4 @@ Không AC nào thiếu task; task nào cũng phủ ít nhất một AC.
 | Process con tự `setsid` thoát khỏi group | Dừng không sạch | Sau SIGKILL kiểm tra cổng, còn bận thì hiện PID |
 
 ## Open questions
-- Người dùng duyệt plan này để lead bắt đầu T1 và khởi chạy worker. Mặc định: chưa chạy worker nào. Chặn: T1 và mọi wave.
+- Không còn. Người dùng đã duyệt plan lúc 2026-12-18 09:29; lead bắt đầu T1, worker chạy theo từng wave.
