@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Apron · Thẻ lên máy bay + bảng cửa ra</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:1440px;height:900px;overflow:hidden;background:#141414;color:#f2f2f2;font:14px/1.45 system-ui,"Segoe UI",sans-serif;display:flex}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  svg.f{fill:currentColor}
+  .n{font-variant-numeric:tabular-nums}
+  .lb{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:#8a8a8a}
+  .ib{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:#262626;color:#f2f2f2}
+  .ib.go{background:#f2f2f2;color:#141414}
+  .amb{color:#ffb000}
+  aside{width:300px;background:#0d0d0d;display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;gap:6px;padding:16px 18px}
+  .top b{font-size:18px;font-weight:700;margin-right:auto}
+  .proj{display:grid;grid-template-columns:1fr auto;padding:11px 18px;border-top:1px solid #222;gap:1px 10px}
+  .proj .nm{font-weight:650;font-size:15px}
+  .proj .st{font-size:12px;color:#a0a0a0}
+  .proj.sel{background:#262626}
+  .proj.alert{background:#ffb000;color:#141414}
+  .proj.alert .st{color:#141414;font-weight:600}
+  .add{margin-top:auto;padding:16px 18px}
+  main{flex:1;display:flex;flex-direction:column;min-width:0;padding:20px 26px;gap:14px}
+  .pass{display:flex;background:#f2f2f2;color:#141414;border-radius:10px;overflow:hidden}
+  .pass .main{flex:1;padding:16px 20px;display:grid;grid-template-columns:repeat(5,auto) 1fr;gap:6px 30px;align-items:end}
+  .pass h1{grid-column:1/-1;font-size:26px;letter-spacing:-.3px;display:flex;align-items:center;gap:12px}
+  .pass .lb{color:#6a6a6a}
+  .pass .v{font-size:26px;font-weight:700;line-height:1.1}
+  .pass .stub{width:260px;border-left:2px dashed #b8b8b8;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+  .code{font:11px/1.3 ui-monospace,monospace;background:#141414;color:#f2f2f2;padding:8px 10px;border-radius:4px;word-break:break-all}
+  .pass .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .pass .ib{background:#e0e0e0;color:#141414}
+  .pass .ib.go{background:#141414;color:#f2f2f2}
+  .board{background:#1c1c1c;border-radius:8px;overflow:hidden}
+  .bh,.br{display:grid;grid-template-columns:90px 80px 1fr 90px 110px 120px auto;gap:14px;align-items:center;padding:9px 16px}
+  .bh{background:#262626}
+  .br{border-top:1px solid #2a2a2a}
+  .br .v{font-weight:700;font-size:17px}
+  .ok{color:#7dd99a}
+  .tabs{display:flex;gap:4px}
+  .tab{padding:5px 14px;border-radius:4px;background:#262626;color:#bdbdbd;font-size:13px}
+  .tab.on{background:#f2f2f2;color:#141414;font-weight:600}
+  .log{flex:1;background:#0d0d0d;border-radius:8px;padding:12px 16px;font:12.5px/1.7 ui-monospace,monospace;color:#d6d6d6}
+  .log .t{color:#6a6a6a}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="re" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="dir" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="ed" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="add" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+</defs></svg>
+<aside>
+  <div class="top"><b>Apron</b><span class="ib go"><svg class="i f"><use href="#play"/></svg></span><span class="ib"><svg class="i f"><use href="#stop"/></svg></span></div>
+  <div class="proj sel"><span class="nm">english-study</span><span class="n">2/2</span><span class="st"><svg class="i ok" style="width:13px;height:13px;vertical-align:-2px"><use href="#ok"/></svg> Đang chạy · 42 phút</span></div>
+  <div class="proj"><span class="nm">kube-dojo</span><span class="n">0/1</span><span class="st">Đã dừng</span></div>
+  <div class="proj alert"><span class="nm">net-dojo</span><span class="n">0/1</span><span class="st"><svg class="i" style="width:13px;height:13px;vertical-align:-2px"><use href="#warn"/></svg> Mới: cổng 5273 bị chiếm</span></div>
+  <div class="add"><span class="ib"><svg class="i"><use href="#add"/></svg></span></div>
+</aside>
+<main>
+  <div class="pass">
+    <div class="main">
+      <h1>english-study <svg class="i" style="color:#1f8a4c;width:22px;height:22px"><use href="#ok"/></svg></h1>
+      <div><div class="lb">Cổng web</div><div class="v n">5373</div></div>
+      <div><div class="lb">Cổng api</div><div class="v n">4310</div></div>
+      <div><div class="lb">Process</div><div class="v n">2/2</div></div>
+      <div><div class="lb">Uptime</div><div class="v n">42:10</div></div>
+      <div><div class="lb">Thư mục</div><div style="font-weight:600">~/DEV/english-study</div></div>
+    </div>
+    <div class="stub"><div class="lb">Lệnh khởi chạy</div>
+      <div class="code">npm run dev:server &amp; npm run dev:web -- --port 5373 --strictPort</div>
+      <div class="acts"><span class="ib"><svg class="i f"><use href="#stop"/></svg></span><span class="ib"><svg class="i"><use href="#re"/></svg></span><span class="ib go"><svg class="i"><use href="#web"/></svg></span><span class="ib"><svg class="i"><use href="#dir"/></svg></span><span class="ib"><svg class="i"><use href="#ed"/></svg></span></div></div>
+  </div>
+  <div class="board">
+    <div class="bh lb"><span>Giờ chạy</span><span>Process</span><span>Lệnh</span><span>Cổng</span><span>PID</span><span>Trạng thái</span><span></span></div>
+    <div class="br"><span class="n">08:36:21</span><b>api</b><span style="font:12.5px ui-monospace,monospace;color:#a0a0a0">npm run dev:server</span><span class="v n">4310</span><span class="n">47102</span><span class="ok">Đang chạy</span><span><span class="ib"><svg class="i f"><use href="#stop"/></svg></span> <span class="ib"><svg class="i"><use href="#re"/></svg></span></span></div>
+    <div class="br"><span class="n">08:36:21</span><b>web</b><span style="font:12.5px ui-monospace,monospace;color:#a0a0a0">npm run dev:web -- --port 5373</span><span class="v n">5373</span><span class="n">47115</span><span class="ok">Đang chạy</span><span><span class="ib"><svg class="i f"><use href="#stop"/></svg></span> <span class="ib"><svg class="i"><use href="#re"/></svg></span></span></div>
+  </div>
+  <div class="tabs"><span class="tab on">Tất cả</span><span class="tab">api</span><span class="tab">web</span></div>
+  <div class="log">
+    <div><span class="t">08:36:22 api</span> English Study: http://127.0.0.1:4310</div>
+    <div><span class="t">08:36:22 web</span> VITE v8.4.4  ready in 340 ms</div>
+    <div><span class="t">08:36:22 web</span> ➜  Local:   http://127.0.0.1:5373/</div>
+    <div><span class="t">08:41:07 api</span> GET /api/lessons 200 12ms</div>
+    <div><span class="t">08:41:09 api</span> <span class="amb">WARN  slow query lessons.list 410ms</span></div>
+    <div><span class="t">08:44:51 web</span> [vite] hmr update /src/LessonCard.tsx</div>
+  </div>
+</main>
+</body></html>

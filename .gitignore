@@ -1,0 +1,10 @@
+# Build output
+/target/
+/ui/dist/
+
+# Local runtime data
+/logs/
+__pycache__/
+
+# Brainstorming companion scratch files
+/.superpowers/
