@@ -3,7 +3,7 @@ Doc: APRON-PLAN-002    Version: v4    Updated: 2026-12-18 10:22
 Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: approved    Type: plan    Approved by: người dùng, 2026-12-18 09:29
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Supersedes: docs/plans/2026-12-18-apron-tauri.md (APRON-PLAN-001, bản chạy một phiên)
-Review round: 0
+Review round: 1 (backend, frontend, security chạy 2026-12-18 trên `f3a0ea8`; UI chạy sau T12)
 
 ## Overview
 Làm MVP từ khung tới gói `.deb` bằng nhiều worker chạy song song. Lead (Claude, phiên này) giữ hợp đồng chung, gộp code, nghiệm thu từng AC. Worker viết code là `antigravity` với model `gemini-4-hydrogen`, effort `medium` (người dùng chọn 2026-12-18); review do subagent `reviewer` của Claude làm (khác provider với người viết). Mỗi worker có worktree và nhánh riêng; chỉ lead gộp vào `main` và push.
@@ -168,6 +168,8 @@ Status: done (6 test form, ảnh `.playwright-mcp/t9/`, gộp `b2622fb`)
 - T10 `ctx_5c499221306d`, tách từ `b2622fb`. Được sửa thêm file component và backend khi gặp lỗi tích hợp (chỉ còn một worker viết). Chạy app thật qua `tauri-driver` + `WebKitWebDriver` vì Wayland chặn chụp màn hình.
 - Worktree T6–T9 đã dọn sau khi gộp.
 
+- T12 `ctx_acf35578ea7d`, tách từ `f3a0ea8`.
+
 ### Checkpoint: sau wave 2 (lead)
 - [ ] Gộp T7–T9, `scripts/verify.sh changed` qua
 
@@ -181,7 +183,7 @@ Acceptance: - [ ] english-study chạy qua app, web 5373 trả 200 - [ ] `python
 Verify: - [ ] `scripts/verify.sh changed` - [ ] `cargo tauri dev`, chụp màn hình từng bước
 Depends on: 5, 6, 7, 9
 Write scope (sole owner): `ui/src/app.rs`, `ui/src/main.rs`    Off limits: file hợp đồng
-Status: todo
+Status: done (9 bước chạy thật qua `tauri-driver`, 10 ảnh trong `.playwright-mcp/t10/`; hộp chọn thư mục và `window.confirm` không điều khiển được bằng WebDriver, cần người dùng thử; gộp `f3a0ea8`)
 
 ### Task 11: Đóng gói .deb (lead)
 Type: implement (lead)    Size: S
