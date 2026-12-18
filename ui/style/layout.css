@@ -210,6 +210,19 @@
   color: var(--pass-text);
 }
 
+.pass-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pass-st .i {
+  width: 15px;
+  height: 15px;
+}
+
 .pass-note {
   font-size: 12px;
   font-weight: 600;

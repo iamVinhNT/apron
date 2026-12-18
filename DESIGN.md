@@ -8,6 +8,7 @@ colors:
   panel-raised: "#262626"
   line: "#2a2a2a"
   line-strong: "#222"
+  field-line: "#6a6a6a"
   text-primary: "#f2f2f2"
   text-dim: "#a0a0a0"
   text-mute: "#8a8a8a"
@@ -127,7 +128,7 @@ Bảng màu tối độ tương phản cao kết hợp một bề mặt thẻ s�
 - **Error Coral** (`status-err`): Trạng thái `Lỗi`, viền cảnh báo lỗi, và nút bật bộ lọc `Chỉ lỗi`.
 
 ### Named Rules
-**The One-Accent Rule.** Màu `alert-amber` (`#ffb000`) chỉ được dùng cho trạng thái chưa xem (`.alert`) và cảnh báo cổng. Không dùng màu này cho nút bấm thông thường, tiêu đề, hay trang trí.
+**The One-Accent Rule.** Màu `alert-amber` (`#ffb000`) chỉ được dùng cho trạng thái chưa xem (`.alert`). Không dùng màu này cho nút bấm thông thường, tiêu đề, cảnh báo đã xem, hay trang trí.
 
 **The Color-Plus-Icon Rule.** Không bao giờ truyền đạt trạng thái chỉ bằng màu sắc: mọi nhãn trạng thái đều đi kèm `Icon` và chữ tiếng Việt rõ ràng.
 
@@ -164,7 +165,7 @@ Giao diện sử dụng **phân lớp bề mặt phẳng (tonal layering)** thay
 - Hộp thoại form modal (`.form-dialog`) dùng `box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65)` trên nền tối mờ `rgba(0, 0, 0, 0.72)`.
 - Nút nổi `Cuộn tới cuối` (`.scroll-end-btn`) dùng `box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45)` để tách khỏi dòng log đang chạy bên dưới.
 
-Vạch phân cách dùng đường mảnh `1px solid` (`line`, `line-strong`). Cuống thẻ lên máy bay tách khỏi thân thẻ bằng đường cắt đục lỗ `2px dashed` (`pass-perf`).
+Vạch phân cách dùng đường mảnh `1px solid` (`line`, `line-strong`). Viền ô nhập liệu (`.log-search`, input, textarea, select) dùng `field-line` (`#6a6a6a`, đạt ≥ 3:1 trên `panel` `#1c1c1c` và `board-bg` `#141414` theo WCAG 1.4.11). Cuống thẻ lên máy bay tách khỏi thân thẻ bằng đường cắt đục lỗ `2px dashed` (`pass-perf`).
 
 ## Shapes
 

@@ -91,6 +91,7 @@ pub fn Sidebar(
                             let st_class = format!("st {}", view::status_class(&worst));
                             let st_icon = view::status_icon(&worst);
                             let st_word = view::status_label(&worst);
+                            let st_title = st_word.clone();
 
                             let sel_id = id.clone();
                             let act_id = id.clone();
@@ -114,7 +115,7 @@ pub fn Sidebar(
                                             <span class="nm">{name}</span>
                                         </span>
                                         <span class="n">{count}</span>
-                                        <span class=st_class>
+                                        <span class=st_class title=st_title>
                                             <Icon name=st_icon class="st-i" />
                                             <span>{st_word}</span>
                                         </span>

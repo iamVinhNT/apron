@@ -146,6 +146,7 @@ pub fn Board(project: Signal<Option<Project>>, states: Signal<Vec<ProcessState>>
                         let st_class = view::status_class(&status);
                         let st_icon = view::status_icon(&status);
                         let st_label = view::status_label(&status);
+                        let st_title = st_label.clone();
                         let row_class = if unseen { "br alert" } else { "br" };
 
                         let p1 = proj_id.clone();
@@ -172,7 +173,7 @@ pub fn Board(project: Signal<Option<Project>>, states: Signal<Vec<ProcessState>>
                                 </span>
                                 <span class="v n" role="cell">{ports_str}</span>
                                 <span class="n" role="cell">{pid_str}</span>
-                                <span class=format!("status-cell {st_class}") role="cell">
+                                <span class=format!("status-cell {st_class}") role="cell" title=st_title>
                                     <Icon name=st_icon class="st-icon" />
                                     <span>{st_label}</span>
                                 </span>

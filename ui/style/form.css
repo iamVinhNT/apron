@@ -83,10 +83,11 @@
 
 .field input[type="text"],
 .field input[type="url"],
+.field select,
 .field textarea {
   width: 100%;
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-s);
   padding: 8px 10px;
   color: var(--text);
