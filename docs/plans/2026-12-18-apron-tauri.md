@@ -1,8 +1,9 @@
 # Plan: Apron desktop (Rust + Tauri 2 + Leptos)
-Doc: APRON-PLAN-001    Version: v1    Updated: 2026-12-18 09:22
-Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4)    Status: draft    Type: plan
+Doc: APRON-PLAN-001    Version: v2    Updated: 2026-12-18 09:28
+Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4)    Status: superseded    Type: plan
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Review round: 0
+Superseded by: docs/plans/2026-12-18-apron-mvp-orca.md (APRON-PLAN-002)
 
 ## Overview
 Xây Apron theo spec đã duyệt, gồm 3 khối: backend Rust (cấu hình, chạy process, log, cổng), UI Leptos theo bản vẽ `docs/design/gate-sketch.html`, và đóng gói `.deb`. Thứ tự: dựng khung và hợp đồng kiểu dữ liệu trước, rồi làm các module độc lập song song, sau đó nối lại, cuối cùng hoàn thiện UI, đóng gói và review.
