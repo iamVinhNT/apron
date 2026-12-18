@@ -20,7 +20,7 @@ colors:
   alert-amber: "#ffb000"
   alert-text: "#141414"
   status-run: "#7dd99a"
-  status-run-pass: "#1f8a4c"
+  status-run-pass: "#1a7a42"
   status-err: "#ff8a80"
   log-text: "#d6d6d6"
 typography:
