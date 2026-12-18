@@ -66,6 +66,7 @@ struct ProcessEntry {
     run_id: u64,
     stopped_by_user: bool,
     spawned_at: Option<Instant>,
+    orphan_identity: Option<(String, u64)>,
     logs: LogBuffer,
 }
 
@@ -85,6 +86,7 @@ impl ProcessEntry {
             run_id: 0,
             stopped_by_user: false,
             spawned_at: None,
+            orphan_identity: None,
             logs: LogBuffer::new(MAX_LOG_LINES),
         }
     }
@@ -149,12 +151,15 @@ impl Inner {
                     return None;
                 }
                 let pgid = entry.state.pid?;
+                let (boot_id, proc_start_time) = entry.orphan_identity.as_ref()?;
                 let started_at = entry.state.started_at.unwrap_or_else(now_ms);
                 Some(Orphan {
                     project_id: entry.state.project_id.clone(),
                     process_id: entry.state.process_id.clone(),
                     pgid,
                     started_at,
+                    boot_id: boot_id.clone(),
+                    proc_start_time: *proc_start_time,
                 })
             })
             .collect()
@@ -283,6 +288,7 @@ impl AppState {
                     entry.state.started_at = Some(orphan.started_at);
                     entry.state.from_previous_session = true;
                     entry.state.unseen = false;
+                    entry.orphan_identity = Some((orphan.boot_id, orphan.proc_start_time));
                 }
             }
         }
@@ -299,6 +305,7 @@ impl AppState {
         });
 
         self.spawn_watcher();
+        self.emit_and_refresh();
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -495,6 +502,7 @@ impl AppState {
             entry.run_id = run_id;
             entry.stopped_by_user = false;
             entry.spawned_at = Some(Instant::now());
+            entry.orphan_identity = None;
             entry.state.status = ProcessStatus::Starting;
             entry.state.pid = None;
             entry.state.started_at = Some(now_ms());
@@ -535,6 +543,7 @@ impl AppState {
 
         match spawn_res {
             Ok(pgid) => {
+                let identity = orphans::current_boot_id().zip(orphans::proc_start_time(pgid));
                 let orphans_snapshot = if let Ok(mut inner) = self.inner.lock() {
                     let key = (project_id.to_string(), process_id.to_string());
                     if let Some(entry) = inner.processes.get_mut(&key)
@@ -545,6 +554,7 @@ impl AppState {
                         )
                     {
                         entry.state.pid = Some(pgid);
+                        entry.orphan_identity = identity;
                     }
                     Some(inner.running_orphans())
                 } else {
@@ -582,7 +592,7 @@ impl AppState {
     }
 
     pub fn stop_process(&self, project_id: &str, process_id: &str) -> Result<(), String> {
-        let (pgid, sys_send) = {
+        let (run_id, pgid, from_previous_session, orphan_identity, sys_send) = {
             let mut inner = self
                 .inner
                 .lock()
@@ -602,8 +612,17 @@ impl AppState {
                 return Ok(());
             }
             entry.stopped_by_user = true;
+            let run_id = entry.run_id;
+            let from_previous_session = entry.state.from_previous_session;
+            let orphan_identity = entry.orphan_identity.clone();
             let sys_send = inner.push_system_log(project_id, process_id, "đã dừng".to_string());
-            (pgid, sys_send)
+            (
+                run_id,
+                pgid,
+                from_previous_session,
+                orphan_identity,
+                sys_send,
+            )
         };
 
         if let Some((chan, line)) = sys_send {
@@ -611,15 +630,29 @@ impl AppState {
         }
 
         if let Some(pgid) = pgid {
-            runner::stop_group(pgid, runner::STOP_GRACE)?;
+            let should_kill = if from_previous_session {
+                orphan_identity
+                    .as_ref()
+                    .is_some_and(|(boot_id, start_time)| {
+                        orphans::matches_live_group(pgid, boot_id, *start_time)
+                    })
+            } else {
+                true
+            };
+            if should_kill {
+                runner::stop_group(pgid, runner::STOP_GRACE)?;
+            }
         }
 
         let orphans_snapshot = if let Ok(mut inner) = self.inner.lock() {
             let key = (project_id.to_string(), process_id.to_string());
-            if let Some(entry) = inner.processes.get_mut(&key) {
+            if let Some(entry) = inner.processes.get_mut(&key)
+                && entry.run_id == run_id
+            {
                 entry.state.status = ProcessStatus::Stopped;
                 entry.state.pid = None;
                 entry.state.from_previous_session = false;
+                entry.orphan_identity = None;
                 entry.spawned_at = None;
             }
             inner.clear_needs_restart_if_stopped(project_id);
@@ -743,6 +776,13 @@ impl AppState {
                 .lock()
                 .map_err(|_| "state lock poisoned".to_string())?;
 
+            if inner.config_error.is_some() {
+                return Err(format!(
+                    "File cấu hình đang bị lỗi, hãy sửa hoặc xóa file {} trước",
+                    self.projects_path().display()
+                ));
+            }
+
             if project.id.trim().is_empty() {
                 let existing_ids: HashSet<String> =
                     inner.projects.iter().map(|p| p.id.clone()).collect();
@@ -769,7 +809,29 @@ impl AppState {
                 .filter(|p| p.id != project.id)
                 .cloned()
                 .collect();
-            let validation = config::validate(&project, &others);
+            let mut validation = config::validate(&project, &others);
+            if let Some(existing) = inner.project(&project.id) {
+                let keep_ids: HashSet<&str> =
+                    project.processes.iter().map(|p| p.id.as_str()).collect();
+                for old_proc in &existing.processes {
+                    if !keep_ids.contains(old_proc.id.as_str())
+                        && inner
+                            .processes
+                            .get(&(project.id.clone(), old_proc.id.clone()))
+                            .is_some_and(|e| {
+                                matches!(
+                                    e.state.status,
+                                    ProcessStatus::Starting | ProcessStatus::Running
+                                )
+                            })
+                    {
+                        validation.errors.push(apron_shared::FieldError {
+                            field: "processes".into(),
+                            message: format!("Dừng process {} trước khi xóa nó", old_proc.name),
+                        });
+                    }
+                }
+            }
             if !validation.errors.is_empty() {
                 return Ok(validation);
             }
@@ -819,6 +881,12 @@ impl AppState {
                 .inner
                 .lock()
                 .map_err(|_| "state lock poisoned".to_string())?;
+            if inner.config_error.is_some() {
+                return Err(format!(
+                    "File cấu hình đang bị lỗi, hãy sửa hoặc xóa file {} trước",
+                    self.projects_path().display()
+                ));
+            }
             if inner.project(project_id).is_none() {
                 return Err(format!("unknown project: {project_id}"));
             }
@@ -1363,8 +1431,7 @@ impl CallbackCtx {
             let _ = chan.send(line);
         }
         if let Some(body) = notify_body
-            && let Ok(guard) = self.bridge.lock()
-            && let Some(b) = guard.as_ref()
+            && let Some(b) = self.bridge.lock().ok().and_then(|g| g.clone())
         {
             b.notify("Apron", &body);
         }
