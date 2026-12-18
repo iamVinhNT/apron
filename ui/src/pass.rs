@@ -6,13 +6,16 @@
 use apron_shared::{ProcessState, Project};
 use leptos::prelude::*;
 
+/// `home` shortens the folder to `~/…`; `needs_restart` shows "chạy lại để áp dụng".
 #[component]
 pub fn Pass(
     project: Signal<Option<Project>>,
     states: Signal<Vec<ProcessState>>,
+    home: Signal<String>,
+    needs_restart: Signal<bool>,
     on_edit: Callback<()>,
 ) -> impl IntoView {
-    let _ = (states, on_edit);
+    let _ = (states, home, needs_restart, on_edit);
     view! {
         <section class="pass">
             <h1>{move || project.get().map(|p| p.name).unwrap_or_default()}</h1>

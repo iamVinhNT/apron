@@ -41,12 +41,17 @@ pub fn App() -> impl IntoView {
         })
     });
     let log_lines: Signal<Vec<LogLine>> = lines.into();
+    let home = Signal::derive(move || snapshot.with(|s| s.home.clone()));
+    let needs_restart = Signal::derive(move || {
+        let id = selected.get();
+        snapshot.with(|s| id.is_some_and(|id| s.needs_restart.contains(&id)))
+    });
 
     view! {
         <div class="app">
             <Sidebar snapshot=snap selected=selected on_add=Callback::new(move |_| form_open.set(true)) />
             <main class="detail">
-                <Pass project=project states=states on_edit=Callback::new(move |_| form_open.set(true)) />
+                <Pass project=project states=states home=home needs_restart=needs_restart on_edit=Callback::new(move |_| form_open.set(true)) />
                 <Board project=project states=states />
                 <LogView project=project lines=log_lines on_clear=Callback::new(move |_| lines.set(Vec::new())) />
             </main>
