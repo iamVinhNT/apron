@@ -8,6 +8,8 @@ use crate::state::AppState;
 use apron_shared::{LogLine, Project, SaveResult, ScriptEntry, Snapshot};
 use tauri::State;
 use tauri::ipc::Channel;
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
 pub async fn get_snapshot(state: State<'_, AppState>) -> Result<Snapshot, String> {
@@ -87,8 +89,13 @@ pub async fn delete_project(state: State<'_, AppState>, project_id: String) -> R
 /// Native folder picker (plugin-dialog, called from Rust). `None` when cancelled.
 #[tauri::command]
 pub async fn pick_folder(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    let _ = app;
-    Err("pick_folder is not implemented yet (T7)".into())
+    let picked =
+        tauri::async_runtime::spawn_blocking(move || app.dialog().file().blocking_pick_folder())
+            .await
+            .map_err(|e| format!("Không thể mở hộp thoại chọn thư mục: {e}"))?;
+    Ok(picked
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().into_owned()))
 }
 
 /// Scripts from `<dir>/package.json` for the add-project form.
@@ -122,8 +129,10 @@ pub async fn open_web(
     state: State<'_, AppState>,
     project_id: String,
 ) -> Result<(), String> {
-    let _ = (app, state.web_url(&project_id)?);
-    Err("open_web is not implemented yet (T7)".into())
+    let url = state.web_url(&project_id)?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("Không thể mở trình duyệt: {e}"))
 }
 
 /// Opens the project's directory in the file manager (plugin-opener, called from Rust).
@@ -133,8 +142,10 @@ pub async fn open_folder(
     state: State<'_, AppState>,
     project_id: String,
 ) -> Result<(), String> {
-    let _ = (app, state.project_dir(&project_id)?);
-    Err("open_folder is not implemented yet (T7)".into())
+    let dir = state.project_dir(&project_id)?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| format!("Không thể mở thư mục: {e}"))
 }
 
 /// After the user agrees: kill the outside process holding this process's port.
