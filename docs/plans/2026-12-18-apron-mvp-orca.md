@@ -117,6 +117,10 @@ Depends on: 1
 Write scope (sole owner): `ui/src/board.rs`, `ui/src/log_view.rs`, `ui/src/ansi.rs`, `ui/style/board.css`    Off limits: `ui/style/tokens.css`, `ui/src/api.rs`
 Status: todo
 
+### Dispatch wave 1 (Run `run_5ad1e24def36`)
+- T2 `ctx_e3d7959814e9` · T3 `ctx_9bca5f9f83c6` · T4 `ctx_573c95021bfd` · T5 `ctx_7b00f14da93a` (worktree `~/orca/workspaces/apron/apron-tN`, nhánh `iamVinhNT/apron-tN`). T6 khởi động khi có worker xong.
+- Sự cố: `new-child` tách nhánh từ `origin/main` cũ (`d0ec1b4`), không có T1. Lead đã báo worker `git merge --ff-only main`. Từ T6 trở đi dùng `--base-branch main`.
+
 ### Checkpoint: sau wave 1 (lead)
 - [ ] Gộp T2–T6 vào `main`, `scripts/verify.sh changed` qua trên bản gộp
 - [ ] Lead xem nhanh UI gộp; lệch bản vẽ thì gửi lại worker trước khi sang wave 2
