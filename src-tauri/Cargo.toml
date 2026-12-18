@@ -23,3 +23,6 @@ tauri-plugin-opener = "2.7"
 tauri-plugin-dialog = "2.9"
 tauri-plugin-notification = "2.8"
 nix = { version = "0.32", features = ["signal", "process"] }
+
+[dev-dependencies]
+tauri = { version = "2.13", features = ["tray-icon", "test"] }
