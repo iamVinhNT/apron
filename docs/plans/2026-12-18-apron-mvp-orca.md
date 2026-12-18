@@ -300,4 +300,6 @@ Không AC nào thiếu task; task nào cũng phủ ít nhất một AC.
 
 ## Đợt làm lại giao diện (APRON-SPEC-002)
 - 2026-12-18: người dùng chê UI thẻ lên máy bay; qua 4 lượt chọn hướng (`impeccable`), chọn "giao diện chuẩn, sạch". Spec `docs/specs/2026-12-18-apron-ui-clean.md` duyệt, bản phác `docs/design/ui-clean-sketch.html`.
-- Worker antigravity `ctx_189b99934797` (nhánh `apron-ui-clean`, từ `1c023e9`) làm AC1-AC12. Review: Claude `reviewer`, frontend + UI. Review round: 0.
+- Worker antigravity `ctx_189b99934797` (nhánh `apron-ui-clean`, từ `1c023e9`) làm AC1-AC12, gộp `435da4c`. Review round: 2.
+- Vòng 1: frontend PASS (không mất hành vi); UI BLOCK 1 lỗi (nhãn ô tổng bị cắt ở 1024×700). Lead sửa ở `a9e9ced` (nhãn xuống dòng, bỏ vạch mép trái, viền `#6a7183` ≥ 3.27:1, chữ phụ 12.5px, hiệu ứng log mới không lặp).
+- Vòng 2: UI PASS. Theo dõi: nhãn cổng bị chiếm ở đầu trang và sidebar vẫn cắt chữ ở 1024×700 (đủ chữ ở bảng); viền nút Dừng chưa tính lại tương phản.
