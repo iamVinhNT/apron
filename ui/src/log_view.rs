@@ -33,18 +33,25 @@ struct ProcBuffer {
 }
 
 /// Per-process ring buffers (`VecDeque`, capped at `MAX_LOG_LINES` each) with a
-/// monotonic sequence number so "Tất cả" can merge processes in arrival order.
+/// monotonic sequence number so "Tất cả" can merge processes in arrival order,
+/// plus a `version` counter so reactive memos notice evictions at full capacity.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LogBuffers {
     procs: Vec<ProcBuffer>,
     next_seq: u64,
+    version: u64,
 }
 
 impl LogBuffers {
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
     pub fn push(&mut self, line: LogLine, max_per_proc: usize) {
         if max_per_proc == 0 {
             return;
         }
+        self.version = self.version.wrapping_add(1);
         let seq = self.next_seq;
         self.next_seq += 1;
         if let Some(pb) = self.procs.iter_mut().find(|p| p.id == line.process_id) {
@@ -80,6 +87,9 @@ impl LogBuffers {
         for entry in tail {
             self.push(entry.line, max_per_proc);
         }
+        if max_per_proc > 0 {
+            self.version = self.version.wrapping_add(1);
+        }
     }
 
     pub fn clear(&mut self, proc_id: Option<&str>) {
@@ -89,6 +99,7 @@ impl LogBuffers {
             self.procs.clear();
             self.next_seq = 0;
         }
+        self.version = self.version.wrapping_add(1);
     }
 
     pub fn get(&self, proc_idx: usize, line_idx: usize) -> Option<&LogLine> {
@@ -157,6 +168,18 @@ impl LogBuffers {
         }
         out
     }
+}
+
+fn filtered_value(
+    bufs: &LogBuffers,
+    tab: Option<&str>,
+    err_only: bool,
+    query_lower: &str,
+) -> (u64, Vec<(usize, usize)>) {
+    (
+        bufs.version(),
+        bufs.filter_indices(tab, err_only, query_lower),
+    )
 }
 
 fn line_matches(line: &LogLine, err_only: bool, query_lower: &str) -> bool {
@@ -344,12 +367,12 @@ pub fn LogView(
         let tab = active_tab.get();
         let err_only = errors_only.get();
         let q = search_query.get().trim().to_ascii_lowercase();
-        lines.with(|bufs| bufs.filter_indices(tab.as_deref(), err_only, &q))
+        lines.with(|bufs| filtered_value(bufs, tab.as_deref(), err_only, &q))
     });
 
     // Keep pinned to the bottom when auto_scroll is active.
     Effect::new(move |_| {
-        let _len = filtered.with(|f| f.len());
+        let _state = filtered.with(|(ver, f)| (*ver, f.len()));
         if auto_scroll.get()
             && let Some(el) = log_ref.get()
         {
@@ -391,7 +414,7 @@ pub fn LogView(
     };
 
     let on_copy = Callback::new(move |_| {
-        let text = filtered.with_untracked(|indices| {
+        let text = filtered.with_untracked(|(_, indices)| {
             lines.with_untracked(|bufs| {
                 indices
                     .iter()
@@ -513,7 +536,7 @@ pub fn LogView(
                         let st = scroll_top.get();
                         let vh = viewport_height.get();
 
-                        filtered.with(|indices| {
+                        filtered.with(|(_, indices)| {
                             let total = indices.len();
                             if total == 0 {
                                 return view! { <div class="log-empty">"Chưa có dòng log nào."</div> }.into_any();
@@ -573,7 +596,7 @@ pub fn LogView(
                     }}
                 </div>
 
-                <Show when=move || !auto_scroll.get() && filtered.with(|f| !f.is_empty())>
+                <Show when=move || !auto_scroll.get() && filtered.with(|(_, f)| !f.is_empty())>
                     <button
                         type="button"
                         class="scroll-end-btn"
@@ -697,5 +720,48 @@ mod tests {
         let only_b = bufs.filter_indices(Some("b"), false, "b-3");
         assert_eq!(only_b.len(), 1);
         assert_eq!(bufs.get(only_b[0].0, only_b[0].1).unwrap().text, "b-3");
+    }
+
+    #[test]
+    fn filtered_value_changes_on_push_past_cap() {
+        const CAP: usize = 5000;
+        let mut bufs = LogBuffers::default();
+        for i in 0..CAP {
+            bufs.push(stdout_line(&format!("a{i}")), CAP);
+        }
+
+        let mut prev_all = filtered_value(&bufs, None, false, "");
+        let mut prev_tab = filtered_value(&bufs, Some("r"), false, "");
+        assert_eq!(prev_all.1.len(), CAP);
+        assert_eq!(prev_tab.1.len(), CAP);
+
+        for i in 0..=5 {
+            let text = format!("b{i}");
+            bufs.push(stdout_line(&text), CAP);
+
+            let next_all = filtered_value(&bufs, None, false, "");
+            let next_tab = filtered_value(&bufs, Some("r"), false, "");
+
+            assert_eq!(next_all.1.len(), CAP);
+            assert_eq!(next_tab.1.len(), CAP);
+            assert_eq!(next_all.1, prev_all.1);
+            assert_ne!(next_all, prev_all);
+            assert_ne!(next_tab, prev_tab);
+
+            let &(p_idx, l_idx) = next_all.1.last().unwrap();
+            assert_eq!(bufs.get(p_idx, l_idx).unwrap().text, text);
+
+            prev_all = next_all;
+            prev_tab = next_tab;
+        }
+
+        bufs.extend_backlog(vec![stdout_line("backlog")], CAP);
+        let after_backlog = filtered_value(&bufs, None, false, "");
+        assert_ne!(after_backlog, prev_all);
+
+        bufs.clear(Some("r"));
+        let after_clear = filtered_value(&bufs, None, false, "");
+        assert_ne!(after_clear, after_backlog);
+        assert!(after_clear.1.is_empty());
     }
 }

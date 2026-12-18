@@ -20,7 +20,7 @@
   --alert: #ffb000;       /* the only accent: unseen changes, nothing else */
   --alert-text: #141414;
   --run: #7dd99a;         /* running, always next to an icon */
-  --run-on-pass: #1f8a4c;
+  --run-on-pass: #1a7a42;
   --err: #ff8a80;
   --log-text: #d6d6d6;
   --log-time: #8a8a8a;
