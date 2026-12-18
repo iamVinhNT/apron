@@ -75,7 +75,7 @@ Acceptance: - [ ] dữ liệu mẫu đúng thiết kế - [ ] file hỏng giữ 
 Verify: - [ ] `cargo test -p apron config::`
 Depends on: 1
 Write scope (sole owner): `src-tauri/src/config.rs`    Off limits: file hợp đồng
-Status: todo
+Status: done (17 test (10 `config::validate`), `8db028c`)
 
 ### Task 3: Module chạy process
 Type: implement    Size: M
@@ -85,7 +85,7 @@ Acceptance: - [ ] `sh -c 'sleep 300 & sleep 300'` dừng sạch trong 10 s - [ ]
 Verify: - [ ] `cargo test -p apron runner::`
 Depends on: 1
 Write scope (sole owner): `src-tauri/src/runner.rs`, `src-tauri/src/shell_env.rs`, `src-tauri/tests/runner.rs`    Off limits: file hợp đồng
-Status: todo
+Status: done (6 test `runner::` + 3 `shell_env::`, `fd1c2fd`)
 
 ### Task 4: Module log và cổng
 Type: implement    Size: S
@@ -95,7 +95,7 @@ Acceptance: - [ ] buffer không vượt 5000 dòng - [ ] tìm đúng PID của `
 Verify: - [ ] `cargo test -p apron logs:: ports::`
 Depends on: 1
 Write scope (sole owner): `src-tauri/src/logs.rs`, `src-tauri/src/ports.rs`    Off limits: file hợp đồng
-Status: todo
+Status: done (2 `logs::` + 6 `ports::`, `9622722`)
 
 ### Task 5: UI khung: sidebar và thẻ lên máy bay
 Type: implement    Size: M
@@ -105,7 +105,7 @@ Acceptance: - [ ] khớp bản vẽ ở 1440×900 và 1024×700 - [ ] mọi nút
 Verify: - [ ] `trunk build --release` - [ ] `trunk serve --port 1431`, chụp màn hình so với bản vẽ
 Depends on: 1
 Write scope (sole owner): `ui/src/sidebar.rs`, `ui/src/pass.rs`, `ui/src/icons.rs`, `ui/style/layout.css`    Off limits: `ui/style/tokens.css`, `ui/src/api.rs`
-Status: todo
+Status: done (ảnh 1440×900 và 1024×700 trong worktree t5, `908d4c9`)
 
 ### Task 6: UI bảng process và log
 Type: implement    Size: M
@@ -120,6 +120,12 @@ Status: todo
 ### Dispatch wave 1 (Run `run_5ad1e24def36`)
 - T2 `ctx_e3d7959814e9` · T3 `ctx_9bca5f9f83c6` · T4 `ctx_573c95021bfd` · T5 `ctx_7b00f14da93a` (worktree `~/orca/workspaces/apron/apron-tN`, nhánh `iamVinhNT/apron-tN`). T6 khởi động khi có worker xong.
 - Sự cố: `new-child` tách nhánh từ `origin/main` cũ (`d0ec1b4`), không có T1. Lead đã báo worker `git merge --ff-only main`. Từ T6 trở đi dùng `--base-branch main`.
+
+- T6 `ctx_cb9f6917126a` (từ `fa4e1fa`).
+- Đã gộp: T2 (`aaa52da`), T3 (`3e08fb6`), T4 (`47c5351`), T5 (`582fa16`); `verify.sh changed` trên `main` qua (36 test backend + 2 UI).
+
+### Dispatch wave 2 (khởi động sớm vì phụ thuộc đã gộp)
+- T7 `ctx_f7abbcbf43fa` · T8 `ctx_b9fca3714997` · T9 `ctx_455fff7d7834`, tách từ `c15f3d6` (thêm `tauri` feature `test` cho test của T7).
 
 ### Checkpoint: sau wave 1 (lead)
 - [ ] Gộp T2–T6 vào `main`, `scripts/verify.sh changed` qua trên bản gộp
