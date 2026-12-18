@@ -6,51 +6,19 @@
 use crate::api;
 use crate::board::Board;
 use crate::form::ProjectForm;
-use crate::log_view::LogView;
+use crate::log_view::{FormOpen, LogBuffers, LogView};
 use crate::pass::Pass;
 use crate::sidebar::Sidebar;
 use crate::view::{self, ErrorSink};
-use apron_shared::{LogLine, MAX_LOG_LINES, ProcessState, Project, Snapshot};
+use apron_shared::{MAX_LOG_LINES, ProcessState, Project, Snapshot};
 use leptos::prelude::*;
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FormMode {
     Add,
     Edit,
-}
-
-fn push_capped(lines: &mut Vec<LogLine>, line: LogLine, max_per_proc: usize) {
-    let count = lines
-        .iter()
-        .filter(|l| l.process_id == line.process_id)
-        .count();
-    if count >= max_per_proc
-        && let Some(pos) = lines.iter().position(|l| l.process_id == line.process_id)
-    {
-        lines.remove(pos);
-    }
-    lines.push(line);
-}
-
-fn cap_per_process(lines: &mut Vec<LogLine>, max_per_proc: usize) {
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    let mut keep = vec![false; lines.len()];
-    for (idx, line) in lines.iter().enumerate().rev() {
-        let count = counts.entry(line.process_id.clone()).or_insert(0);
-        if *count < max_per_proc {
-            *count += 1;
-            keep[idx] = true;
-        }
-    }
-    let mut idx = 0;
-    lines.retain(|_| {
-        let k = keep[idx];
-        idx += 1;
-        k
-    });
 }
 
 fn apply_snapshot(
@@ -100,8 +68,9 @@ pub fn App() -> impl IntoView {
 
     let snapshot = RwSignal::new(Snapshot::default());
     let selected = RwSignal::new(None::<String>);
-    let lines = RwSignal::new(Vec::<LogLine>::new());
+    let lines = RwSignal::new(LogBuffers::default());
     let form_mode = RwSignal::new(None::<FormMode>);
+    provide_context(FormOpen(Signal::derive(move || form_mode.get().is_some())));
     let sub_gen = Rc::new(Cell::new(0_u64));
 
     // Initial snapshot + live state listener.
@@ -126,7 +95,7 @@ pub fn App() -> impl IntoView {
         let sel = selected.get();
         let sub_id = sub_gen_effect.get().wrapping_add(1);
         sub_gen_effect.set(sub_id);
-        lines.set(Vec::new());
+        lines.set(LogBuffers::default());
 
         let Some(id) = sel else {
             return;
@@ -143,7 +112,7 @@ pub fn App() -> impl IntoView {
                 if gen_cb.get() != sub_id {
                     return;
                 }
-                lines.update(|buf| push_capped(buf, line, MAX_LOG_LINES));
+                lines.update(|buf| buf.push(line, MAX_LOG_LINES));
             })
             .await;
 
@@ -152,18 +121,8 @@ pub fn App() -> impl IntoView {
             }
 
             match res {
-                Ok(mut backlog) => {
-                    lines.update(|buf| {
-                        if buf.is_empty() {
-                            cap_per_process(&mut backlog, MAX_LOG_LINES);
-                            *buf = backlog;
-                        } else {
-                            let tail = std::mem::take(buf);
-                            backlog.extend(tail);
-                            cap_per_process(&mut backlog, MAX_LOG_LINES);
-                            *buf = backlog;
-                        }
-                    });
+                Ok(backlog) => {
+                    lines.update(|buf| buf.extend_backlog(backlog, MAX_LOG_LINES));
                 }
                 Err(e) => errors.set(Some(e)),
             }
@@ -187,7 +146,7 @@ pub fn App() -> impl IntoView {
                 .collect()
         })
     });
-    let log_lines: Signal<Vec<LogLine>> = lines.into();
+    let log_lines: Signal<LogBuffers> = lines.into();
     let home = Signal::derive(move || snapshot.with(|s| s.home.clone()));
     let needs_restart = Signal::derive(move || {
         let id = selected.get();
@@ -201,11 +160,7 @@ pub fn App() -> impl IntoView {
         leptos::task::spawn_local(async move {
             match api::clear_logs(&proj_id, proc_id.as_deref()).await {
                 Ok(()) => {
-                    if let Some(pid) = proc_id {
-                        lines.update(|buf| buf.retain(|l| l.process_id != pid));
-                    } else {
-                        lines.set(Vec::new());
-                    }
+                    lines.update(|buf| buf.clear(proc_id.as_deref()));
                 }
                 Err(e) => errors.set(Some(e)),
             }

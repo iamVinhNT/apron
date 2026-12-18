@@ -11,10 +11,177 @@ use apron_shared::{LogLine, Project, Stream};
 use leptos::ev;
 use leptos::html;
 use leptos::prelude::*;
+use std::collections::VecDeque;
 use wasm_bindgen::JsCast;
 
 const LINE_HEIGHT: f64 = 22.0;
 const OVERSCAN: usize = 15;
+
+#[derive(Clone, Copy)]
+pub struct FormOpen(pub Signal<bool>);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct LogEntry {
+    seq: u64,
+    line: LogLine,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ProcBuffer {
+    id: String,
+    lines: VecDeque<LogEntry>,
+}
+
+/// Per-process ring buffers (`VecDeque`, capped at `MAX_LOG_LINES` each) with a
+/// monotonic sequence number so "Tất cả" can merge processes in arrival order.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LogBuffers {
+    procs: Vec<ProcBuffer>,
+    next_seq: u64,
+}
+
+impl LogBuffers {
+    pub fn push(&mut self, line: LogLine, max_per_proc: usize) {
+        if max_per_proc == 0 {
+            return;
+        }
+        let seq = self.next_seq;
+        self.next_seq += 1;
+        if let Some(pb) = self.procs.iter_mut().find(|p| p.id == line.process_id) {
+            if pb.lines.len() >= max_per_proc {
+                pb.lines.pop_front();
+            }
+            pb.lines.push_back(LogEntry { seq, line });
+        } else {
+            let id = line.process_id.clone();
+            let mut lines = VecDeque::new();
+            lines.push_back(LogEntry { seq, line });
+            self.procs.push(ProcBuffer { id, lines });
+        }
+    }
+
+    pub fn extend_backlog(&mut self, backlog: Vec<LogLine>, max_per_proc: usize) {
+        if self.procs.is_empty() {
+            for line in backlog {
+                self.push(line, max_per_proc);
+            }
+            return;
+        }
+        let mut tail: Vec<LogEntry> = self
+            .procs
+            .drain(..)
+            .flat_map(|pb| pb.lines.into_iter())
+            .collect();
+        tail.sort_by_key(|e| e.seq);
+        self.next_seq = 0;
+        for line in backlog {
+            self.push(line, max_per_proc);
+        }
+        for entry in tail {
+            self.push(entry.line, max_per_proc);
+        }
+    }
+
+    pub fn clear(&mut self, proc_id: Option<&str>) {
+        if let Some(pid) = proc_id {
+            self.procs.retain(|p| p.id != pid);
+        } else {
+            self.procs.clear();
+            self.next_seq = 0;
+        }
+    }
+
+    pub fn get(&self, proc_idx: usize, line_idx: usize) -> Option<&LogLine> {
+        self.procs
+            .get(proc_idx)?
+            .lines
+            .get(line_idx)
+            .map(|e| &e.line)
+    }
+
+    pub fn filter_indices(
+        &self,
+        tab: Option<&str>,
+        err_only: bool,
+        query_lower: &str,
+    ) -> Vec<(usize, usize)> {
+        if let Some(pid) = tab {
+            let Some(p_idx) = self.procs.iter().position(|p| p.id == pid) else {
+                return Vec::new();
+            };
+            let pb = &self.procs[p_idx];
+            return pb
+                .lines
+                .iter()
+                .enumerate()
+                .filter(|(_, e)| line_matches(&e.line, err_only, query_lower))
+                .map(|(l_idx, _)| (p_idx, l_idx))
+                .collect();
+        }
+
+        if self.procs.len() <= 1 {
+            return self
+                .procs
+                .first()
+                .map(|pb| {
+                    pb.lines
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, e)| line_matches(&e.line, err_only, query_lower))
+                        .map(|(l_idx, _)| (0, l_idx))
+                        .collect()
+                })
+                .unwrap_or_default();
+        }
+
+        let total: usize = self.procs.iter().map(|p| p.lines.len()).sum();
+        let mut out = Vec::with_capacity(total);
+        let mut cursors = vec![0usize; self.procs.len()];
+        loop {
+            let mut best: Option<(usize, u64)> = None;
+            for (p_idx, pb) in self.procs.iter().enumerate() {
+                if let Some(entry) = pb.lines.get(cursors[p_idx])
+                    && best.is_none_or(|(_, seq)| entry.seq < seq)
+                {
+                    best = Some((p_idx, entry.seq));
+                }
+            }
+            let Some((p_idx, _)) = best else {
+                break;
+            };
+            let l_idx = cursors[p_idx];
+            cursors[p_idx] += 1;
+            if line_matches(&self.procs[p_idx].lines[l_idx].line, err_only, query_lower) {
+                out.push((p_idx, l_idx));
+            }
+        }
+        out
+    }
+}
+
+fn line_matches(line: &LogLine, err_only: bool, query_lower: &str) -> bool {
+    if !err_only && query_lower.is_empty() {
+        return true;
+    }
+    let stripped = ansi::strip(&line.text);
+    if err_only && !is_error_line(line, &stripped) {
+        return false;
+    }
+    if !query_lower.is_empty() && !stripped.to_ascii_lowercase().contains(query_lower) {
+        return false;
+    }
+    true
+}
+
+fn next_auto_scroll(prev_auto: bool, st: f64, prev_st: f64, ch: f64, sh: f64) -> bool {
+    if st + ch >= sh - 24.0 {
+        true
+    } else if st < prev_st {
+        false
+    } else {
+        prev_auto
+    }
+}
 
 fn has_error_keyword(lower: &str) -> bool {
     if lower.contains("err!") || lower.contains("fatal") || lower.contains("panic") {
@@ -128,7 +295,7 @@ fn focus_sibling_tab(ev: &ev::KeyboardEvent, dir: isize, to_edge: Option<bool>) 
 #[component]
 pub fn LogView(
     project: Signal<Option<Project>>,
-    lines: Signal<Vec<LogLine>>,
+    lines: Signal<LogBuffers>,
     on_clear: Callback<Option<String>>,
 ) -> impl IntoView {
     let active_tab = RwSignal::new(None::<String>);
@@ -136,7 +303,9 @@ pub fn LogView(
     let errors_only = RwSignal::new(false);
     let auto_scroll = RwSignal::new(true);
     let scroll_top = RwSignal::new(0.0_f64);
+    let prev_scroll_top = StoredValue::new(0.0_f64);
     let viewport_height = RwSignal::new(500.0_f64);
+    let form_open = use_context::<FormOpen>();
 
     let search_ref = NodeRef::<html::Input>::new();
     let log_ref = NodeRef::<html::Div>::new();
@@ -155,9 +324,12 @@ pub fn LogView(
         }
     });
 
-    // Global Ctrl+F focuses the log search input.
+    // Global Ctrl+F focuses the log search input (unless the project form is open).
     let handle = window_event_listener(ev::keydown, move |ev| {
         if (ev.ctrl_key() || ev.meta_key()) && ev.key().eq_ignore_ascii_case("f") {
+            if form_open.is_some_and(|FormOpen(open)| open.get_untracked()) {
+                return;
+            }
             ev.prevent_default();
             if let Some(input) = search_ref.get()
                 && let Ok(el) = input.dyn_into::<web_sys::HtmlElement>()
@@ -172,29 +344,7 @@ pub fn LogView(
         let tab = active_tab.get();
         let err_only = errors_only.get();
         let q = search_query.get().trim().to_ascii_lowercase();
-        lines.with(|all| {
-            all.iter()
-                .filter(|line| {
-                    if let Some(ref pid) = tab
-                        && &line.process_id != pid
-                    {
-                        return false;
-                    }
-                    if !err_only && q.is_empty() {
-                        return true;
-                    }
-                    let stripped = ansi::strip(&line.text);
-                    if err_only && !is_error_line(line, &stripped) {
-                        return false;
-                    }
-                    if !q.is_empty() && !stripped.to_ascii_lowercase().contains(&q) {
-                        return false;
-                    }
-                    true
-                })
-                .cloned()
-                .collect::<Vec<_>>()
-        })
+        lines.with(|bufs| bufs.filter_indices(tab.as_deref(), err_only, &q))
     });
 
     // Keep pinned to the bottom when auto_scroll is active.
@@ -204,9 +354,14 @@ pub fn LogView(
             && let Some(el) = log_ref.get()
         {
             request_animation_frame(move || {
+                if !auto_scroll.get_untracked() {
+                    return;
+                }
                 let sh = el.scroll_height();
                 el.set_scroll_top(sh);
-                scroll_top.set(el.scroll_top() as f64);
+                let new_st = el.scroll_top() as f64;
+                prev_scroll_top.set_value(new_st);
+                scroll_top.set(new_st);
                 let ch = el.client_height() as f64;
                 if ch > 0.0 {
                     viewport_height.set(ch);
@@ -236,11 +391,15 @@ pub fn LogView(
     };
 
     let on_copy = Callback::new(move |_| {
-        let text = filtered.with_untracked(|list| {
-            list.iter()
-                .map(|l| ansi::strip(&l.text))
-                .collect::<Vec<_>>()
-                .join("\n")
+        let text = filtered.with_untracked(|indices| {
+            lines.with_untracked(|bufs| {
+                indices
+                    .iter()
+                    .filter_map(|&(p_idx, l_idx)| bufs.get(p_idx, l_idx))
+                    .map(|l| ansi::strip(&l.text))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })
         });
         if let Some(w) = web_sys::window() {
             let _ = w.navigator().clipboard().write_text(&text);
@@ -335,11 +494,16 @@ pub fn LogView(
                             let st = el.scroll_top() as f64;
                             let ch = el.client_height() as f64;
                             let sh = el.scroll_height() as f64;
+                            let prev_st = prev_scroll_top.get_value();
+                            prev_scroll_top.set_value(st);
                             scroll_top.set(st);
                             if ch > 0.0 {
                                 viewport_height.set(ch);
                             }
-                            auto_scroll.set(st + ch >= sh - 24.0);
+                            let next = next_auto_scroll(auto_scroll.get_untracked(), st, prev_st, ch, sh);
+                            if next != auto_scroll.get_untracked() {
+                                auto_scroll.set(next);
+                            }
                         }
                     }
                 >
@@ -349,8 +513,8 @@ pub fn LogView(
                         let st = scroll_top.get();
                         let vh = viewport_height.get();
 
-                        filtered.with(|list| {
-                            let total = list.len();
+                        filtered.with(|indices| {
+                            let total = indices.len();
                             if total == 0 {
                                 return view! { <div class="log-empty">"Chưa có dòng log nào."</div> }.into_any();
                             }
@@ -363,36 +527,39 @@ pub fn LogView(
                             let total_px = (total as f64 * LINE_HEIGHT) as usize;
                             let offset_px = (start as f64 * LINE_HEIGHT) as usize;
 
-                            let rows = list[start..end]
-                                .iter()
-                                .map(|line| {
-                                    let ts_str = view::fmt_clock(line.ts);
-                                    let proc_str = if show_proc {
-                                        Some(line.process_id.clone())
-                                    } else {
-                                        None
-                                    };
-                                    let spans = ansi::parse(&line.text);
-                                    view! {
-                                        <div class="log-line">
-                                            <span class="log-t">{ts_str}</span>
-                                            {proc_str.map(|p| view! { <span class="log-p">{p}</span> })}
-                                            {spans
-                                                .into_iter()
-                                                .map(|sp| {
-                                                    let cls = span_class(&sp);
-                                                    let inner = render_highlighted(&sp.text, &q_lower);
-                                                    if cls.is_empty() {
-                                                        view! { <span>{inner}</span> }.into_any()
-                                                    } else {
-                                                        view! { <span class=cls>{inner}</span> }.into_any()
-                                                    }
-                                                })
-                                                .collect_view()}
-                                        </div>
-                                    }
-                                })
-                                .collect_view();
+                            let rows = lines.with_untracked(|bufs| {
+                                indices[start..end]
+                                    .iter()
+                                    .filter_map(|&(p_idx, l_idx)| bufs.get(p_idx, l_idx))
+                                    .map(|line| {
+                                        let ts_str = view::fmt_clock(line.ts);
+                                        let proc_str = if show_proc {
+                                            Some(line.process_id.clone())
+                                        } else {
+                                            None
+                                        };
+                                        let spans = ansi::parse(&line.text);
+                                        view! {
+                                            <div class="log-line">
+                                                <span class="log-t">{ts_str}</span>
+                                                {proc_str.map(|p| view! { <span class="log-p">{p}</span> })}
+                                                {spans
+                                                    .into_iter()
+                                                    .map(|sp| {
+                                                        let cls = span_class(&sp);
+                                                        let inner = render_highlighted(&sp.text, &q_lower);
+                                                        if cls.is_empty() {
+                                                            view! { <span>{inner}</span> }.into_any()
+                                                        } else {
+                                                            view! { <span class=cls>{inner}</span> }.into_any()
+                                                        }
+                                                    })
+                                                    .collect_view()}
+                                            </div>
+                                        }
+                                    })
+                                    .collect_view()
+                            });
 
                             view! {
                                 <div class="log-spacer" style=format!("height:{total_px}px")>
@@ -415,7 +582,9 @@ pub fn LogView(
                             if let Some(el) = log_ref.get() {
                                 let sh = el.scroll_height();
                                 el.set_scroll_top(sh);
-                                scroll_top.set(el.scroll_top() as f64);
+                                let new_st = el.scroll_top() as f64;
+                                prev_scroll_top.set_value(new_st);
+                                scroll_top.set(new_st);
                             }
                         }
                     >
@@ -482,5 +651,51 @@ mod tests {
             ..stdout_line("Found 0 errors")
         };
         assert!(is_error_line(&stderr_line, "Found 0 errors"));
+    }
+
+    #[test]
+    fn auto_scroll_only_disables_when_scrolled_up() {
+        assert!(next_auto_scroll(true, 500.0, 500.0, 300.0, 900.0));
+        assert!(!next_auto_scroll(true, 450.0, 500.0, 300.0, 900.0));
+        assert!(!next_auto_scroll(false, 480.0, 450.0, 300.0, 900.0));
+        assert!(next_auto_scroll(false, 580.0, 480.0, 300.0, 900.0));
+    }
+
+    #[test]
+    fn log_buffers_cap_per_process_and_merge_in_order() {
+        let mut bufs = LogBuffers::default();
+        for i in 0..5 {
+            bufs.push(
+                LogLine {
+                    project_id: "p".into(),
+                    process_id: "a".into(),
+                    ts: i,
+                    stream: Stream::Stdout,
+                    text: format!("a-{i}"),
+                },
+                3,
+            );
+            bufs.push(
+                LogLine {
+                    project_id: "p".into(),
+                    process_id: "b".into(),
+                    ts: i,
+                    stream: Stream::Stdout,
+                    text: format!("b-{i}"),
+                },
+                3,
+            );
+        }
+        let all = bufs.filter_indices(None, false, "");
+        let texts: Vec<&str> = all
+            .iter()
+            .filter_map(|&(p, l)| bufs.get(p, l))
+            .map(|l| l.text.as_str())
+            .collect();
+        assert_eq!(texts, vec!["a-2", "b-2", "a-3", "b-3", "a-4", "b-4"]);
+
+        let only_b = bufs.filter_indices(Some("b"), false, "b-3");
+        assert_eq!(only_b.len(), 1);
+        assert_eq!(bufs.get(only_b[0].0, only_b[0].1).unwrap().text, "b-3");
     }
 }

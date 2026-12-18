@@ -338,6 +338,17 @@ fn find_error(errors: &[FieldError], field: &str) -> Option<String> {
         .map(|e| e.message.clone())
 }
 
+fn process_field_error(
+    errors: &[FieldError],
+    uids: &[usize],
+    uid: usize,
+    suffix: &str,
+) -> Option<String> {
+    let idx = uids.iter().position(|&u| u == uid)?;
+    let key = format!("processes[{idx}].{suffix}");
+    find_error(errors, &key)
+}
+
 /// `initial = None` adds a project. `others` are the other projects (for
 /// duplicate checks shown before saving). `running` blocks delete.
 #[component]
@@ -542,14 +553,20 @@ pub fn ProjectForm(
         });
     };
 
-    let each_procs = move || processes.get().into_iter().enumerate().collect::<Vec<_>>();
+    let each_procs = move || processes.get();
+    let backdrop_down = StoredValue::new(false);
 
     view! {
         <div
             class="form-backdrop"
             on:keydown=on_keydown
+            on:mousedown=move |ev| {
+                backdrop_down.set_value(ev.target() == ev.current_target());
+            }
             on:click=move |ev| {
-                if ev.target() == ev.current_target() {
+                let down_on_backdrop = backdrop_down.get_value();
+                backdrop_down.set_value(false);
+                if down_on_backdrop && ev.target() == ev.current_target() {
                     close();
                 }
             }
@@ -721,8 +738,8 @@ pub fn ProjectForm(
                         <div class="proc-list">
                             <For
                                 each=each_procs
-                                key=|(_, row)| row.uid
-                                children=move |(idx, row)| {
+                                key=|row| row.uid
+                                children=move |row| {
                                     let uid = row.uid;
                                     let name_sig = row.name;
                                     let cmd_sig = row.command;
@@ -744,8 +761,12 @@ pub fn ProjectForm(
                                     let env_err_id = format!("err-proc-{uid}-env");
 
                                     let err_for = move |suffix: &'static str| {
-                                        let key = format!("processes[{idx}].{suffix}");
-                                        find_error(&field_errors.get(), &key)
+                                        let errs = field_errors.get();
+                                        processes.with(|list| {
+                                            let uids: Vec<usize> =
+                                                list.iter().map(|r| r.uid).collect();
+                                            process_field_error(&errs, &uids, uid, suffix)
+                                        })
                                     };
 
                                     let port_warnings = move || {
@@ -1033,5 +1054,30 @@ mod tests {
         assert_eq!(proj.processes[0].id, "");
         assert_eq!(proj.processes[0].ports, vec![3000, 5173]);
         assert_eq!(proj.web_url.as_deref(), Some("http://localhost:5173"));
+    }
+
+    #[test]
+    fn process_field_error_tracks_uid_after_removal() {
+        // Suppose uids were [0 (dev), 1 (build), 2 (test)], then uid 0 was removed -> [1, 2].
+        let uids = [1, 2];
+        let errors = vec![
+            FieldError {
+                field: "processes[0].ports".into(),
+                message: "bad port".into(),
+            },
+            FieldError {
+                field: "processes[1].command".into(),
+                message: "missing command".into(),
+            },
+        ];
+        assert_eq!(
+            process_field_error(&errors, &uids, 1, "ports").as_deref(),
+            Some("bad port")
+        );
+        assert_eq!(
+            process_field_error(&errors, &uids, 2, "command").as_deref(),
+            Some("missing command")
+        );
+        assert_eq!(process_field_error(&errors, &uids, 0, "ports"), None);
     }
 }

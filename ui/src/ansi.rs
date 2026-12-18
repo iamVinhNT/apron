@@ -24,7 +24,8 @@ impl Style {
             *self = Self::default();
             return;
         }
-        for part in params.split(';') {
+        let mut parts = params.split(';');
+        while let Some(part) = parts.next() {
             let code: u16 = if part.is_empty() {
                 0
             } else if let Ok(n) = part.parse() {
@@ -37,6 +38,17 @@ impl Style {
                 1 => self.bold = true,
                 22 => self.bold = false,
                 30..=37 => self.fg = Some((code - 30) as u8),
+                38 | 48 => match parts.next().and_then(|p| p.parse::<u16>().ok()) {
+                    Some(5) => {
+                        let _ = parts.next();
+                    }
+                    Some(2) => {
+                        let _ = parts.next();
+                        let _ = parts.next();
+                        let _ = parts.next();
+                    }
+                    _ => {}
+                },
                 39 => self.fg = None,
                 40..=47 => self.bg = Some((code - 40) as u8),
                 49 => self.bg = None,
@@ -230,5 +242,29 @@ mod tests {
         assert_eq!(strip(line), "VITE v8.4.4  ready in 340 ms");
         assert_eq!(strip("plain ascii"), "plain ascii");
         assert_eq!(strip(""), "");
+    }
+
+    #[test]
+    fn skips_extended_256_and_rgb_colour_sequences_as_a_group() {
+        let spans = parse(
+            "\x1b[38;5;1ma\x1b[48;5;31mb\x1b[38;2;1;31;42mc\x1b[48;2;255;1;32md\x1b[38;5;1;32me\x1b[0m",
+        );
+        assert_eq!(
+            spans,
+            vec![
+                Span {
+                    text: "abcd".into(),
+                    fg: None,
+                    bg: None,
+                    bold: false,
+                },
+                Span {
+                    text: "e".into(),
+                    fg: Some(2),
+                    bg: None,
+                    bold: false,
+                },
+            ]
+        );
     }
 }

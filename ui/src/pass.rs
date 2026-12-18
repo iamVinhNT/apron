@@ -136,8 +136,11 @@ pub fn Pass(
                             <h1>
                                 <span class="dot" style=format!("background:{}", p.color) aria-hidden="true"></span>
                                 <span>{p.name}</span>
-                                <Icon name=view::status_icon(&worst) class=pass_status_icon_class(&worst) />
                             </h1>
+                            <span class=format!("pass-st {}", pass_status_icon_class(&worst))>
+                                <Icon name=view::status_icon(&worst) />
+                                <span>{view::status_label(&worst)}</span>
+                            </span>
                             <Show when=move || needs_restart.get()>
                                 <span class="pass-note">"chạy lại để áp dụng"</span>
                             </Show>
