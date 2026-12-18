@@ -234,6 +234,7 @@ Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách
 - UI trên `291a3bf`: BLOCK. U1–U4 đã đóng; lỗi mới N1: chữ "Đang chạy" trên thẻ màu `#1f8a4c` trên `#f2f2f2` chỉ 3.91:1 (cần 4.5:1). Sửa nhỏ nhất: `--run-on-pass` thành `#1a7a42` (4.8:1).
 - Frontend trên `291a3bf`: BLOCK. F1, F2 đã đóng; lỗi mới B1: log đứng hình khi một process đủ 5000 dòng (memo `filtered` chỉ giữ chỉ số nên không đổi). Sửa nhỏ nhất: thêm bộ đếm `version` vào `LogBuffers` và đưa vào giá trị memo, kèm test vượt ngưỡng.
 - Theo quy tắc tối đa 2 vòng: dừng, báo người dùng quyết định (2026-12-18).
+- Người dùng cho sửa vòng 3 (2026-12-18): worker `ctx_8c32c3f2c56f` (nhánh `apron-fix-r3`, tách từ `edcca23`) chỉ sửa B1 và N1; sau đó một lượt review ngắn chỉ cho 2 lỗi này.
 - `verify.sh full` trên `main` sau khi gộp sửa: qua (69 test, `Apron_0.1.0_amd64.deb` 4.81 MiB).
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
