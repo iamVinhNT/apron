@@ -115,7 +115,7 @@ Acceptance: - [ ] 5000 dòng giả cuộn không giật - [ ] ANSI 16 màu và b
 Verify: - [ ] `cargo test -p apron-ui ansi::` - [ ] `trunk serve --port 1432`, chụp màn hình
 Depends on: 1
 Write scope (sole owner): `ui/src/board.rs`, `ui/src/log_view.rs`, `ui/src/ansi.rs`, `ui/style/board.css`    Off limits: `ui/style/tokens.css`, `ui/src/api.rs`
-Status: todo
+Status: done (4 test `ansi::`, ảnh `.playwright-mcp/t6/`, gộp `56d2fa4`)
 
 ### Dispatch wave 1 (Run `run_5ad1e24def36`)
 - T2 `ctx_e3d7959814e9` · T3 `ctx_9bca5f9f83c6` · T4 `ctx_573c95021bfd` · T5 `ctx_7b00f14da93a` (worktree `~/orca/workspaces/apron/apron-tN`, nhánh `iamVinhNT/apron-tN`). T6 khởi động khi có worker xong.
@@ -142,7 +142,7 @@ Acceptance: - [ ] id lạ trả lỗi - [ ] test tích hợp: chạy dự án gi
 Verify: - [ ] `cargo test -p apron commands::` - [ ] `scripts/verify.sh changed`
 Depends on: 2, 3, 4
 Write scope (sole owner): `src-tauri/src/commands.rs`, `src-tauri/src/state.rs`, `src-tauri/tests/commands.rs`    Off limits: file hợp đồng
-Status: todo
+Status: done (6 test `commands::`, gộp `aa56f3e`)
 
 ### Task 8: Khay, một instance, process mồ côi
 Type: implement    Size: M
@@ -152,7 +152,7 @@ Acceptance: - [ ] Thoát xong không còn process giả nào - [ ] `kill -9` Apr
 Verify: - [ ] `cargo test -p apron orphans::` - [ ] làm các bước trên với dự án giả trong `cargo tauri dev` (devUrl cổng 1420, chỉ worker này dùng)
 Depends on: 3
 Write scope (sole owner): `src-tauri/src/tray.rs`, `src-tauri/src/orphans.rs`    Off limits: file hợp đồng
-Status: todo
+Status: done (3 `orphans::` + 2 `tray::`; tray đăng ký D-Bus, single-instance thử được; ẩn khi đóng và click khay cần người dùng xác nhận; gộp `c87419d`)
 
 ### Task 9: Form thêm, sửa, xóa dự án
 Type: implement    Size: M
@@ -162,7 +162,11 @@ Acceptance: - [ ] form hiện đủ trường và lỗi đúng chỗ với dữ 
 Verify: - [ ] `trunk serve --port 1433`, chụp màn hình các trạng thái form
 Depends on: 2, 5
 Write scope (sole owner): `ui/src/form.rs`, `ui/style/form.css`    Off limits: `ui/src/api.rs`, `ui/style/tokens.css`
-Status: todo
+Status: done (6 test form, ảnh `.playwright-mcp/t9/`, gộp `b2622fb`)
+
+### Dispatch wave 3
+- T10 `ctx_5c499221306d`, tách từ `b2622fb`. Được sửa thêm file component và backend khi gặp lỗi tích hợp (chỉ còn một worker viết). Chạy app thật qua `tauri-driver` + `WebKitWebDriver` vì Wayland chặn chụp màn hình.
+- Worktree T6–T9 đã dọn sau khi gộp.
 
 ### Checkpoint: sau wave 2 (lead)
 - [ ] Gộp T7–T9, `scripts/verify.sh changed` qua
@@ -187,7 +191,7 @@ Acceptance: - [ ] `cargo tauri build --bundles deb` tạo được gói
 Verify: - [ ] lệnh build trên
 Depends on: 8
 Write scope (sole owner): `src-tauri/tauri.conf.json` (mục bundle), `src-tauri/icons/`
-Status: todo
+Status: done (icon thẻ lên máy bay 1024 px vẽ bằng PIL; `Apron_0.1.0_amd64.deb` có `Apron.desktop` (Name=Apron, Icon=apron), Depends tự thêm `libayatana-appindicator3-1`)
 
 ### Task 12: Hoàn thiện giao diện và DESIGN.md
 Type: implement    Size: M

@@ -4,8 +4,15 @@
   "version": "0.1.0",
   "identifier": "dev.apron.app",
   "build": {
-    "beforeDevCommand": { "script": "trunk serve --port 1420", "cwd": "../ui", "wait": false },
-    "beforeBuildCommand": { "script": "trunk build --release", "cwd": "../ui" },
+    "beforeDevCommand": {
+      "script": "trunk serve --port 1420",
+      "cwd": "../ui",
+      "wait": false
+    },
+    "beforeBuildCommand": {
+      "script": "trunk build --release",
+      "cwd": "../ui"
+    },
     "devUrl": "http://localhost:1420",
     "frontendDist": "../ui/dist"
   },
@@ -27,7 +34,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb"],
+    "targets": [
+      "deb"
+    ],
     "category": "DeveloperTool",
     "shortDescription": "Run, stop and watch local dev projects",
     "icon": [
@@ -35,6 +44,7 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png"
-    ]
+    ],
+    "longDescription": "Apron runs, stops and watches local dev projects from one window and the system tray."
   }
 }
