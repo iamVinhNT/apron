@@ -183,6 +183,7 @@ pub fn Board(project: Signal<Option<Project>>, states: Signal<Vec<ProcessState>>
                                             <IconButton
                                                 icon=IconName::Stop
                                                 label="Dừng"
+                                                danger=true
                                                 on_click=Callback::new(move |_| {
                                                     let p = p1.clone();
                                                     let r = r1.clone();

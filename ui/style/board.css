@@ -1,9 +1,11 @@
-/* Process board and log viewer. Owner: T6. */
+/* Process board and log viewer (APRON-SPEC-002). */
 
-/* Departures board */
+/* Process table */
 .board {
+  margin: 16px 32px 0;
   background: var(--panel);
-  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -11,22 +13,25 @@
 .bh,
 .br {
   display: grid;
-  grid-template-columns: 76px 88px minmax(120px, 1fr) 116px 72px 156px 76px;
+  grid-template-columns: 82px 92px minmax(120px, 1fr) 96px 76px minmax(170px, 1.1fr) 76px;
   gap: 12px;
   align-items: center;
-  padding: 9px 16px;
+  padding: 10px 16px;
 }
 
 .bh {
-  background: var(--panel-2);
-}
-
-.bh.lb {
-  color: var(--text-dim);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-mute);
 }
 
 .br {
   border-top: 1px solid var(--line);
+}
+
+.bh + .br {
+  border-top: 0;
 }
 
 .br.empty {
@@ -35,8 +40,8 @@
 }
 
 .br .v {
-  font-weight: 700;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: 14.5px;
   white-space: nowrap;
 }
 
@@ -47,36 +52,33 @@
   min-width: 0;
 }
 
-.prev-note {
-  font-size: 11px;
-  color: var(--text-dim);
+.proc-cell b {
+  font-weight: 600;
 }
 
-.br.alert .prev-note {
-  color: var(--alert-text);
+.prev-note {
+  font-size: 11.5px;
+  color: var(--text-dim);
 }
 
 .cmd {
-  font-size: 12.5px;
-  color: var(--text-dim);
+  font-size: 13.5px;
+  color: var(--cmd-text);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.br.alert .cmd {
-  color: var(--alert-text);
-}
-
 .status-cell {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
   white-space: normal;
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -85,34 +87,36 @@
 }
 
 .st-icon {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
   flex-shrink: 0;
 }
 
 .acts {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
 }
 
-.br.alert .ib {
-  background: rgba(20, 20, 20, 0.14);
-  color: var(--alert-text);
-}
-
-.br.alert .ib.go {
-  background: var(--alert-text);
-  color: var(--alert);
+/* Unseen change on a process row: amber border highlight without breaking readability. */
+.br.alert {
+  background: #221d12;
+  box-shadow: inset 3px 0 0 var(--warn);
 }
 
 /* Log viewer */
 .log-wrap {
   flex: 1;
   min-height: 0;
+  margin: 16px 32px 20px;
+  background: var(--log-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  overflow: hidden;
 }
 
 .log-bar {
@@ -121,6 +125,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
   flex-shrink: 0;
 }
 
@@ -131,23 +137,24 @@
 }
 
 .tab {
-  padding: 5px 14px;
-  border: 0;
-  border-radius: var(--radius-s);
-  background: var(--panel-2);
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .tab:hover {
   color: var(--text);
+  background: #16181e;
 }
 
 .tab.on {
-  background: var(--text);
-  color: var(--bg);
-  font-weight: 600;
+  background: var(--panel-2);
+  color: var(--text);
 }
 
 .log-tools {
@@ -157,12 +164,12 @@
 }
 
 .log-search {
-  height: 34px;
-  width: 210px;
+  height: 32px;
+  width: 230px;
   padding: 0 10px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-s);
-  background: var(--bg-deep);
+  background: var(--side);
   color: var(--text);
   font-size: 13px;
 }
@@ -172,24 +179,26 @@
 }
 
 .log-err-toggle {
-  height: 34px;
+  height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-s);
-  background: var(--panel-2);
+  background: var(--panel-btn);
   color: var(--text-dim);
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .log-err-toggle:hover {
   color: var(--text);
+  background: var(--panel-2);
 }
 
 .log-err-toggle.on {
-  background: var(--err);
-  border-color: var(--err);
-  color: var(--bg);
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+  color: var(--danger-text);
   font-weight: 600;
 }
 
@@ -205,13 +214,11 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: auto;
-  background: var(--bg-deep);
-  border-radius: var(--radius-m);
   padding: 10px 16px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 22px;
   color: var(--log-text);
-  scrollbar-color: var(--panel-2) var(--bg-deep);
+  scrollbar-color: var(--panel-2) var(--log-bg);
 }
 
 .log:focus-visible {
@@ -221,7 +228,7 @@
 
 .log ::selection {
   background: var(--text);
-  color: var(--bg-deep);
+  color: var(--log-bg);
 }
 
 .log-empty {
@@ -246,6 +253,16 @@
   line-height: 22px;
   white-space: pre;
   font-variant-numeric: tabular-nums;
+  border-radius: 3px;
+}
+
+.log-line.new {
+  animation: log-fade 1.2s ease-out;
+}
+
+@keyframes log-fade {
+  from { background: rgba(99, 102, 241, 0.22); }
+  to { background: transparent; }
 }
 
 .log-t {
@@ -254,13 +271,13 @@
 }
 
 .log-p {
-  color: var(--text-dim);
+  color: #818cf8;
   margin-right: 10px;
 }
 
 .log-hit {
   background: var(--text);
-  color: var(--bg-deep);
+  color: var(--log-bg);
   border-radius: 2px;
   padding: 0 2px;
 }
@@ -270,14 +287,14 @@
   right: 18px;
   bottom: 14px;
   padding: 6px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-s);
   background: var(--panel-2);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
 }
 
 .scroll-end-btn:hover {
@@ -285,47 +302,59 @@
   color: var(--bg);
 }
 
-/* 16-colour ANSI palette tuned for WCAG AA (>= 4.5:1) on --bg-deep (#0d0d0d) */
+/* 16-colour ANSI palette tuned for WCAG AA (>= 4.5:1) on --log-bg (#0a0b0e) */
 .b { font-weight: 700; }
-.fg-0  { color: #7a7a7a; }
-.fg-1  { color: #ff7b72; }
-.fg-2  { color: #7dd99a; }
-.fg-3  { color: #e0af68; }
-.fg-4  { color: #7aa2f7; }
-.fg-5  { color: #bb9af7; }
-.fg-6  { color: #7dcfff; }
-.fg-7  { color: #d6d6d6; }
-.fg-8  { color: #9a9a9a; }
-.fg-9  { color: #ff9e96; }
-.fg-10 { color: #9ce6b3; }
-.fg-11 { color: #f5cb86; }
-.fg-12 { color: #9ab8ff; }
-.fg-13 { color: #d1b8ff; }
-.fg-14 { color: #a1ddff; }
-.fg-15 { color: #f2f2f2; }
+.fg-0  { color: #7c8392; }
+.fg-1  { color: #f87171; }
+.fg-2  { color: #34d399; }
+.fg-3  { color: #fbbf24; }
+.fg-4  { color: #818cf8; }
+.fg-5  { color: #c084fc; }
+.fg-6  { color: #22d3ee; }
+.fg-7  { color: #c3c8d3; }
+.fg-8  { color: #9aa0ad; }
+.fg-9  { color: #fca5a5; }
+.fg-10 { color: #6ee7b7; }
+.fg-11 { color: #fde68a; }
+.fg-12 { color: #a5b4fc; }
+.fg-13 { color: #d8b4fe; }
+.fg-14 { color: #67e8f9; }
+.fg-15 { color: #eceef3; }
 
-.bg-0  { background: #262626; }
+.bg-0  { background: #23262e; }
 .bg-1  { background: #5c1f1a; }
-.bg-2  { background: #18472a; }
+.bg-2  { background: #144432; }
 .bg-3  { background: #4d3812; }
-.bg-4  { background: #1c325e; }
+.bg-4  { background: #1e2a5e; }
 .bg-5  { background: #3b265e; }
 .bg-6  { background: #164454; }
-.bg-7  { background: #424242; }
-.bg-8  { background: #383838; }
+.bg-7  { background: #424754; }
+.bg-8  { background: #343844; }
 .bg-9  { background: #732721; }
-.bg-10 { background: #1f5c37; }
+.bg-10 { background: #1b5a42; }
 .bg-11 { background: #634817; }
-.bg-12 { background: #25427a; }
+.bg-12 { background: #28387a; }
 .bg-13 { background: #4c327a; }
 .bg-14 { background: #1d576b; }
-.bg-15 { background: #575757; }
+.bg-15 { background: #575c6b; }
 
-@media (max-width: 1120px) {
+@media (max-width: 1180px) {
+  .board {
+    margin: 14px 20px 0;
+  }
+
   .bh,
   .br {
-    grid-template-columns: 70px 76px minmax(90px, 1fr) 108px 64px 136px 74px;
+    grid-template-columns: 72px 76px minmax(90px, 1fr) 82px 66px minmax(150px, 1.2fr) 74px;
     gap: 10px;
     padding: 9px 14px;
+  }
+
+  .log-wrap {
+    margin: 14px 20px 16px;
+  }
+
+  .log-search {
+    width: 190px;
   }
 }

@@ -6,8 +6,8 @@
 use crate::api;
 use crate::board::Board;
 use crate::form::ProjectForm;
+use crate::header::Header;
 use crate::log_view::{FormOpen, LogBuffers, LogView};
-use crate::pass::Pass;
 use crate::sidebar::Sidebar;
 use crate::view::{self, ErrorSink};
 use apron_shared::{MAX_LOG_LINES, ProcessState, Project, Snapshot};
@@ -189,7 +189,7 @@ pub fn App() -> impl IntoView {
                         </button>
                     </div>
                 </Show>
-                <Pass
+                <Header
                     project=project
                     states=states
                     home=home
