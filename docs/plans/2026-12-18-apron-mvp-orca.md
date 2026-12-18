@@ -223,8 +223,10 @@ Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách
 ### Kết quả review vòng 1
 - Security: BLOCK, 1 lỗi: nhận lại process group từ `state.json` chỉ dựa vào group còn sống, có thể kill nhầm group khác.
 - Backend: BLOCK, 5 lỗi: khay thiếu dự án lúc mở; nhận lại group không kiểm danh tính (trùng security); lưu khi file cấu hình hỏng ghi đè file; `stop_process` ghi đè trạng thái lần chạy mới; sửa dự án bỏ process đang chạy làm rò group.
-- Frontend, UI: đang chạy.
+- Frontend: BLOCK, 2 lỗi: lỗi form gắn sai dòng process sau khi xóa dòng; log tự tắt cuộn khi output nhanh.
+- UI: BLOCK, 4 lỗi: thẻ thiếu chữ trạng thái; `#ffb000` dùng cho cổng bị chiếm đã xem; chữ cổng bị chiếm đè nút; viền ô nhập 1.2:1.
 - Sửa: worker `ctx_66cb17525ef6` (nhánh `apron-fix-be`, tách từ `4487555`), kèm 2 việc nhỏ: không giữ mutex khi gửi thông báo; chỉ nhận tên script an toàn.
+- Sửa UI: worker `ctx_61e83cbe778a` (nhánh `apron-fix-ui`, tách từ `6d0b165`), kèm hiệu năng log, mã ANSI 38/48, Ctrl+F khi form mở, đóng form do kéo chọn chữ.
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
