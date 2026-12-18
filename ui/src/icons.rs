@@ -161,6 +161,7 @@ pub fn IconButton(
     #[prop(into)] label: String,
     on_click: Callback<()>,
     #[prop(optional)] primary: bool,
+    #[prop(optional)] danger: bool,
     #[prop(optional, into)] disabled: Signal<bool>,
     #[prop(optional)] shortcut: Option<&'static str>,
 ) -> impl IntoView {
@@ -168,10 +169,15 @@ pub fn IconButton(
         Some(k) => format!("{label} ({k})"),
         None => label.clone(),
     };
+    let cls = match (primary, danger) {
+        (true, _) => "ib go",
+        (false, true) => "ib danger",
+        (false, false) => "ib",
+    };
     view! {
         <button
             type="button"
-            class=if primary { "ib go" } else { "ib" }
+            class=cls
             aria-label=label
             title=title
             disabled=move || disabled.get()

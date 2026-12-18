@@ -1,4 +1,4 @@
-/* Project form. Owner: T9. */
+/* Project form modal (APRON-SPEC-002). */
 
 .form-backdrop {
   position: fixed;
@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(6, 7, 10, 0.76);
 }
 
 .form-dialog {
@@ -17,8 +17,9 @@
   display: flex;
   flex-direction: column;
   background: var(--panel);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-l);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
   overflow: hidden;
 }
 
@@ -61,22 +62,22 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-s);
-  background: var(--bg-deep);
-  border: 1px solid var(--err);
-  color: var(--err);
-  font-size: 13px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--danger-text);
+  font-size: 13.5px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
 }
 
 .field label,
 .field-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-dim);
 }
@@ -86,10 +87,11 @@
 .field select,
 .field textarea {
   width: 100%;
-  background: var(--bg);
+  background: var(--side);
   border: 1px solid var(--field-line);
   border-radius: var(--radius-s);
   padding: 8px 10px;
+  font-size: 14px;
   color: var(--text);
   caret-color: var(--text);
 }
@@ -110,7 +112,7 @@
 }
 
 .field-err {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--err);
 }
 
@@ -118,12 +120,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 6px 9px;
   border-radius: var(--radius-s);
-  background: var(--panel-2);
-  border: 1px solid var(--text-dim);
-  color: var(--text);
-  font-size: 12px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 12.5px;
 }
 
 .folder-row {
@@ -157,8 +159,8 @@
 }
 
 .swatch {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 50%;
@@ -174,13 +176,13 @@
 }
 
 .swatch-dot {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
 }
 
 .scripts-box {
-  background: var(--bg-deep);
+  background: var(--side);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   padding: 10px 12px;
@@ -197,7 +199,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 
@@ -221,7 +223,7 @@
 }
 
 .proc-row {
-  background: var(--bg-deep);
+  background: var(--side);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   padding: 12px;
@@ -247,7 +249,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 
@@ -266,9 +268,10 @@
 }
 
 .form-running-note {
-  font-size: 12.5px;
-  color: var(--text);
-  background: var(--panel-2);
+  font-size: 13px;
+  color: var(--warn);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
   padding: 8px 10px;
   border-radius: var(--radius-s);
 }
@@ -284,41 +287,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.btn {
-  height: 34px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  border-radius: var(--radius-s);
-  background: var(--panel-2);
-  color: var(--text);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn:hover:not(:disabled) {
-  opacity: 0.9;
-}
-
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--text);
-  color: var(--bg);
-  font-weight: 600;
-}
-
-.btn-danger {
-  background: transparent;
-  border: 1px solid var(--err);
-  color: var(--err);
 }
 
 @media (max-width: 640px) {

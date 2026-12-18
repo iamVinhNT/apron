@@ -5,10 +5,10 @@ mod api;
 mod app;
 mod board;
 mod form;
+mod header;
 #[allow(dead_code)] // Contract IconName keeps Log/Search variants for future use.
 mod icons;
 mod log_view;
-mod pass;
 mod sidebar;
 mod view;
 

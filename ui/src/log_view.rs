@@ -23,7 +23,19 @@ pub struct FormOpen(pub Signal<bool>);
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct LogEntry {
     seq: u64,
+    arrived_ms: u64,
     line: LogLine,
+}
+
+fn current_ms() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        js_sys::Date::now() as u64
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        0
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -48,6 +60,10 @@ impl LogBuffers {
     }
 
     pub fn push(&mut self, line: LogLine, max_per_proc: usize) {
+        self.push_with_arrived(line, max_per_proc, current_ms());
+    }
+
+    fn push_with_arrived(&mut self, line: LogLine, max_per_proc: usize, arrived_ms: u64) {
         if max_per_proc == 0 {
             return;
         }
@@ -58,11 +74,19 @@ impl LogBuffers {
             if pb.lines.len() >= max_per_proc {
                 pb.lines.pop_front();
             }
-            pb.lines.push_back(LogEntry { seq, line });
+            pb.lines.push_back(LogEntry {
+                seq,
+                arrived_ms,
+                line,
+            });
         } else {
             let id = line.process_id.clone();
             let mut lines = VecDeque::new();
-            lines.push_back(LogEntry { seq, line });
+            lines.push_back(LogEntry {
+                seq,
+                arrived_ms,
+                line,
+            });
             self.procs.push(ProcBuffer { id, lines });
         }
     }
@@ -70,7 +94,7 @@ impl LogBuffers {
     pub fn extend_backlog(&mut self, backlog: Vec<LogLine>, max_per_proc: usize) {
         if self.procs.is_empty() {
             for line in backlog {
-                self.push(line, max_per_proc);
+                self.push_with_arrived(line, max_per_proc, 0);
             }
             return;
         }
@@ -82,10 +106,10 @@ impl LogBuffers {
         tail.sort_by_key(|e| e.seq);
         self.next_seq = 0;
         for line in backlog {
-            self.push(line, max_per_proc);
+            self.push_with_arrived(line, max_per_proc, 0);
         }
         for entry in tail {
-            self.push(entry.line, max_per_proc);
+            self.push_with_arrived(entry.line, max_per_proc, entry.arrived_ms);
         }
         if max_per_proc > 0 {
             self.version = self.version.wrapping_add(1);
@@ -102,12 +126,12 @@ impl LogBuffers {
         self.version = self.version.wrapping_add(1);
     }
 
+    fn get_entry(&self, proc_idx: usize, line_idx: usize) -> Option<&LogEntry> {
+        self.procs.get(proc_idx)?.lines.get(line_idx)
+    }
+
     pub fn get(&self, proc_idx: usize, line_idx: usize) -> Option<&LogLine> {
-        self.procs
-            .get(proc_idx)?
-            .lines
-            .get(line_idx)
-            .map(|e| &e.line)
+        self.get_entry(proc_idx, line_idx).map(|e| &e.line)
     }
 
     pub fn filter_indices(
@@ -550,11 +574,16 @@ pub fn LogView(
                             let total_px = (total as f64 * LINE_HEIGHT) as usize;
                             let offset_px = (start as f64 * LINE_HEIGHT) as usize;
 
+                            let render_now = current_ms();
                             let rows = lines.with_untracked(|bufs| {
                                 indices[start..end]
                                     .iter()
-                                    .filter_map(|&(p_idx, l_idx)| bufs.get(p_idx, l_idx))
-                                    .map(|line| {
+                                    .filter_map(|&(p_idx, l_idx)| bufs.get_entry(p_idx, l_idx))
+                                    .map(|entry| {
+                                        let line = &entry.line;
+                                        let is_new = entry.arrived_ms > 0
+                                            && render_now.saturating_sub(entry.arrived_ms) < 1200;
+                                        let line_cls = if is_new { "log-line new" } else { "log-line" };
                                         let ts_str = view::fmt_clock(line.ts);
                                         let proc_str = if show_proc {
                                             Some(line.process_id.clone())
@@ -563,7 +592,7 @@ pub fn LogView(
                                         };
                                         let spans = ansi::parse(&line.text);
                                         view! {
-                                            <div class="log-line">
+                                            <div class=line_cls>
                                                 <span class="log-t">{ts_str}</span>
                                                 {proc_str.map(|p| view! { <span class="log-p">{p}</span> })}
                                                 {spans
