@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Apron · chuẩn chỉn chu</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#0e0f13;--side:#121318;--panel:#16181e;--line:#23262e;--text:#eceef3;--dim:#9aa0ad;--mute:#6f7582;--run:#34d399;--err:#f87171;--warn:#fbbf24}
+body{width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--text);font:15px/1.5 Geist,sans-serif;display:grid;grid-template-columns:288px 1fr}
+.n{font-variant-numeric:tabular-nums}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;align-items:center;justify-content:space-between;padding:0 8px 18px}
+.brand b{font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#6366f1,#22d3ee)}
+.ibtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1a1c23;display:grid;place-items:center}
+.ibtn svg{width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 4px 16px}
+.sum div{background:#181a21;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font-size:20px;font-weight:600}
+.sum span{font-size:12px;color:var(--dim)}
+.lbl{font-size:12px;color:var(--mute);font-weight:500;padding:4px 10px 8px}
+.pj{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:10px 10px;border-radius:10px;margin-bottom:2px}
+.pj.on{background:#1d2029;box-shadow:inset 0 0 0 1px #2c303b}
+.sw{width:10px;height:28px;border-radius:4px;grid-row:span 2}
+.pj b{font-weight:600;font-size:15px}
+.pj .c{font-size:14px;color:var(--dim);font-weight:500}
+.pj small{grid-column:2/4;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.d-run{background:var(--run);animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}100%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
+.d-off{background:#4b505c}.d-warn{background:var(--warn)}
+.warn{color:var(--warn)!important}
+.add{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:var(--dim);font-weight:500;border:1px dashed #2c303b}
+main{display:flex;flex-direction:column;min-width:0}
+.head{padding:22px 32px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.title{display:flex;gap:16px;align-items:center}
+.mark{width:48px;height:48px;border-radius:12px;background:#2f6bff;display:grid;place-items:center;font-weight:700;font-size:20px;box-shadow:0 8px 24px -8px rgba(47,107,255,.7)}
+h1{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.meta{display:flex;gap:18px;color:var(--dim);font-size:14px;margin-top:6px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(52,211,153,.12);color:var(--run);font-weight:600;padding:3px 10px;border-radius:999px;font-size:13px}
+.acts{display:flex;gap:8px}
+.btn{height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:#1a1c23;color:var(--text);font:500 14px Geist;display:flex;align-items:center;gap:8px}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.danger{background:#2a1517;border-color:#4a2226;color:#fca5a5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:18px 32px 0}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.st span{font-size:13px;color:var(--dim)}
+.st b{display:block;font-size:22px;font-weight:600;margin-top:2px}
+.sect{padding:18px 32px 0}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:12.5px;font-weight:500;color:var(--mute);padding:10px 16px;border-bottom:1px solid var(--line)}
+td{padding:13px 16px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td.p{font-weight:600}
+td code{font:13.5px 'Geist Mono';color:#c3c8d3}
+.sp{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.mini{display:flex;gap:6px;justify-content:flex-end}
+.mini .ibtn{width:30px;height:30px}
+.logs{flex:1;display:flex;flex-direction:column;margin:18px 32px 24px;background:#0a0b0e;border:1px solid var(--line);border-radius:12px;min-height:0}
+.lt{display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.lt span{padding:5px 12px;border-radius:7px;font-size:13.5px;color:var(--dim);font-weight:500}
+.lt .on{background:#1d2029;color:var(--text)}
+.search{margin-left:auto;width:260px;height:32px;border-radius:8px;border:1px solid #3a3f4b;background:#121318;color:var(--mute);font-size:13px;display:flex;align-items:center;padding:0 10px}
+pre{padding:12px 16px;font:13.5px/1.75 'Geist Mono';color:#c3c8d3;overflow:hidden}
+pre i{font-style:normal;color:#5d6370}pre .a{color:#818cf8}pre .w{color:#22d3ee}pre .g{color:var(--run)}
+.new{animation:fade 1.2s ease-out}
+@keyframes fade{from{background:rgba(99,102,241,.18)}}
+</style></head><body>
+<aside>
+ <div class="brand"><b><span class="logo"></span>Apron</b><span class="ibtn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></span></div>
+ <div class="sum"><div><b class="n" style="color:var(--run)">2</b><span>đang chạy</span></div><div><b class="n">1</b><span>đã dừng</span></div><div><b class="n" style="color:var(--warn)">1</b><span>cần xem</span></div></div>
+ <div class="lbl">Dự án</div>
+ <div class="pj on"><span class="sw" style="background:#2f6bff"></span><b>english-study</b><span class="c n">2/2</span><small><span class="dot d-run"></span>Đang chạy · <span class="n">1:12:40</span></small></div>
+ <div class="pj"><span class="sw" style="background:#14b8a6"></span><b>kube-dojo</b><span class="c n">0/1</span><small><span class="dot d-off"></span>Đã dừng</small></div>
+ <div class="pj"><span class="sw" style="background:#a855f7"></span><b>net-dojo</b><span class="c n">0/1</span><small class="warn"><span class="dot d-warn"></span>Cổng 5273 bị chiếm</small></div>
+ <div class="add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"/></svg>Thêm dự án</div>
+</aside>
+<main>
+ <section class="head">
+  <div class="title"><span class="mark">E</span><div><h1>english-study</h1><div class="meta"><span class="pill"><span class="dot d-run"></span>Đang chạy</span><span>~/DEV/english-study</span></div></div></div>
+  <div class="acts">
+   <button class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Mở web</button>
+   <button class="btn"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>Thư mục</button>
+   <button class="btn"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Chạy lại</button>
+   <button class="btn danger"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Dừng</button>
+  </div>
+ </section>
+ <div class="stats"><div class="st"><span>Process</span><b class="n">2 / 2</b></div><div class="st"><span>Cổng</span><b class="n">4310 · 5373</b></div><div class="st"><span>Uptime</span><b class="n">1:12:40</b></div><div class="st"><span>Thư mục</span><b style="font-size:18px">~/DEV/english-study</b></div></div>
+ <div class="sect"><table>
+  <tr><th>Process</th><th>Lệnh</th><th>Cổng</th><th>PID</th><th>Đã chạy</th><th>Trạng thái</th><th></th></tr>
+  <tr><td class="p">api</td><td><code>npm run dev:api</code></td><td class="n">4310</td><td class="n">48211</td><td class="n">1:12:40</td><td><span class="sp"><span class="dot d-run"></span>Đang chạy</span></td><td><div class="mini"><span class="ibtn"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span><span class="ibtn"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span></div></td></tr>
+  <tr><td class="p">web</td><td><code>npm run dev -- --port 5373</code></td><td class="n">5373</td><td class="n">48230</td><td class="n">0:52:07</td><td><span class="sp"><span class="dot d-run"></span>Đang chạy</span></td><td><div class="mini"><span class="ibtn"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span><span class="ibtn"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span></div></td></tr>
+ </table></div>
+ <section class="logs">
+  <div class="lt"><span class="on">Tất cả</span><span>api</span><span>web</span><span>Chỉ lỗi</span><div class="search">Tìm trong log  (Ctrl+F)</div></div>
+  <pre><i>10:41:02</i> <span class="a">api</span>  Server listening on <span class="w">http://127.0.0.1:4310</span>
+<i>10:41:03</i> <span class="a">web</span>  VITE v6.0.3  ready in 412 ms
+<i>10:41:03</i> <span class="a">web</span>  ➜  Local:   <span class="w">http://localhost:5373/</span>
+<i>10:52:18</i> <span class="a">api</span>  GET /api/lessons <span class="g">200</span> 14ms
+<i>10:52:19</i> <span class="a">api</span>  GET /api/progress <span class="g">200</span> 9ms
+<span class="new"><i>11:03:44</i> <span class="a">web</span>  hmr update /src/pages/Lesson.tsx</span></pre>
+ </section>
+</main>
+</body></html>
