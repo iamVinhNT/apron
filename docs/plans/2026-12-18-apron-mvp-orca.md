@@ -230,7 +230,11 @@ Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách
 
 ### Review vòng 2
 - Security trên `145d345`: PASS (lỗi kill nhầm group đã đóng; theo dõi: tên script bắt đầu bằng `-`, test cho nhánh kiểm danh tính lúc dừng).
-- Backend, frontend, UI: đang chạy (lượt backend đầu bị giới hạn API, chạy lại).
+- Backend trên `145d345`: PASS.
+- UI trên `291a3bf`: BLOCK. U1–U4 đã đóng; lỗi mới N1: chữ "Đang chạy" trên thẻ màu `#1f8a4c` trên `#f2f2f2` chỉ 3.91:1 (cần 4.5:1). Sửa nhỏ nhất: `--run-on-pass` thành `#1a7a42` (4.8:1).
+- Frontend trên `291a3bf`: BLOCK. F1, F2 đã đóng; lỗi mới B1: log đứng hình khi một process đủ 5000 dòng (memo `filtered` chỉ giữ chỉ số nên không đổi). Sửa nhỏ nhất: thêm bộ đếm `version` vào `LogBuffers` và đưa vào giá trị memo, kèm test vượt ngưỡng.
+- Theo quy tắc tối đa 2 vòng: dừng, báo người dùng quyết định (2026-12-18).
+- `verify.sh full` trên `main` sau khi gộp sửa: qua (69 test, `Apron_0.1.0_amd64.deb` 4.81 MiB).
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
