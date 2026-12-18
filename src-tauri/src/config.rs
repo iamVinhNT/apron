@@ -220,6 +220,9 @@ pub fn package_scripts(dir: &Path) -> Result<Vec<ScriptEntry>, String> {
     let entries = scripts
         .iter()
         .filter_map(|(name, body)| {
+            if !is_safe_script_name(name) {
+                return None;
+            }
             body.as_str().map(|b| ScriptEntry {
                 name: name.clone(),
                 body: b.to_string(),
@@ -229,6 +232,13 @@ pub fn package_scripts(dir: &Path) -> Result<Vec<ScriptEntry>, String> {
         .collect();
 
     Ok(entries)
+}
+
+fn is_safe_script_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'_' | b'.' | b'-'))
 }
 
 #[cfg(test)]
@@ -407,6 +417,20 @@ mod tests {
 
         let err = package_scripts(&dir.path).unwrap_err();
         assert!(err.contains(&pkg_path.to_string_lossy().into_owned()));
+    }
+
+    #[test]
+    fn package_scripts_filters_unsafe_names() {
+        let dir = TempDir::new("unsafe-pkg");
+        std::fs::write(
+            dir.path.join("package.json"),
+            r#"{"name":"demo","scripts":{"dev:server":"node a.js","test_1.0-rc":"vitest","bad; rm -rf /":"echo 1","with space":"echo 2","$(whoami)":"echo 3","":"echo 4"}}"#,
+        )
+        .unwrap();
+
+        let scripts = package_scripts(&dir.path).unwrap();
+        let names: Vec<&str> = scripts.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, vec!["dev:server", "test_1.0-rc"]);
     }
 }
 

@@ -392,4 +392,197 @@ mod commands {
 
         let _ = state.stop_all();
     }
+
+    #[test]
+    fn init_emits_seeded_projects_for_tray_and_ui() {
+        let dir = TempDir::new("init-emit");
+        let app = mock_builder()
+            .manage(AppState::new(dir.path.clone()))
+            .build(mock_context(noop_assets()))
+            .expect("build mock tauri app");
+
+        let events: Arc<Mutex<Vec<Snapshot>>> = Arc::new(Mutex::new(Vec::new()));
+        let events_cb = Arc::clone(&events);
+        app.listen(STATE_EVENT, move |event| {
+            if let Ok(snap) = serde_json::from_str::<Snapshot>(event.payload())
+                && let Ok(mut guard) = events_cb.lock()
+            {
+                guard.push(snap);
+            }
+        });
+
+        app.state::<AppState>().init(app.handle().clone());
+
+        let emitted = wait_until(Duration::from_secs(2), || {
+            events.lock().map(|g| !g.is_empty()).unwrap_or(false)
+        });
+        assert!(emitted, "init must emit STATE_EVENT with seeded projects");
+        let guard = events.lock().expect("events lock");
+        assert_eq!(guard[0].projects.len(), 3);
+    }
+
+    #[test]
+    fn save_and_delete_blocked_when_config_error_set() {
+        let dir = TempDir::new("broken-cfg");
+        let projects_path = dir.path.join("projects.json");
+        let broken_bytes = b"{ broken json !!";
+        std::fs::write(&projects_path, broken_bytes).expect("write broken projects.json");
+
+        let app = mock_builder()
+            .manage(AppState::new(dir.path.clone()))
+            .build(mock_context(noop_assets()))
+            .expect("build mock tauri app");
+        app.state::<AppState>().init(app.handle().clone());
+
+        let state = app.state::<AppState>();
+        assert!(state.snapshot().config_error.is_some());
+
+        let work_dir = TempDir::new("broken-cfg-work");
+        let new_proj = make_project(
+            "newp",
+            &work_dir.path.to_string_lossy(),
+            vec![make_process("dev", "sh -c 'sleep 300'", vec![], true)],
+        );
+
+        let save_err = state
+            .save_project(new_proj)
+            .expect_err("save_project must fail while config_error is set");
+        assert!(
+            save_err.contains("sửa hoặc xóa file"),
+            "unexpected save_project error: {save_err}"
+        );
+        assert!(
+            save_err.contains(projects_path.to_string_lossy().as_ref()),
+            "error should name projects.json path: {save_err}"
+        );
+
+        let del_err = state
+            .delete_project("any")
+            .expect_err("delete_project must fail while config_error is set");
+        assert!(
+            del_err.contains("sửa hoặc xóa file"),
+            "unexpected delete_project error: {del_err}"
+        );
+
+        let after_bytes = std::fs::read(&projects_path).expect("read projects.json");
+        assert_eq!(
+            after_bytes, broken_bytes,
+            "broken projects.json must stay byte-identical"
+        );
+    }
+
+    #[test]
+    fn stop_process_does_not_clobber_newer_run() {
+        let work_dir = TempDir::new("stop-race-work");
+        let proj = make_project(
+            "raceproj",
+            &work_dir.path.to_string_lossy(),
+            vec![make_process(
+                "svc",
+                "(trap '' TERM; exec sleep 300) & wait",
+                vec![],
+                true,
+            )],
+        );
+        let (_cfg_dir, app) = setup_mock_app("stop-race", vec![proj]);
+        let state = app.state::<AppState>();
+
+        state.start_process("raceproj", "svc").expect("first start");
+        let old_pgid = state
+            .snapshot()
+            .processes
+            .into_iter()
+            .find(|p| p.project_id == "raceproj" && p.process_id == "svc")
+            .and_then(|p| p.pid)
+            .expect("first run pid");
+
+        // Let the background subshell execute `trap '' TERM; exec sleep 300` before SIGTERM arrives.
+        std::thread::sleep(Duration::from_millis(200));
+
+        let handle = app.handle().clone();
+        let stop_thread =
+            std::thread::spawn(move || handle.state::<AppState>().stop_process("raceproj", "svc"));
+
+        let became_stopped = wait_until(Duration::from_secs(5), || {
+            process_status(&state.snapshot(), "raceproj", "svc") == Some(ProcessStatus::Stopped)
+        });
+        assert!(became_stopped, "leader bash should exit on SIGTERM");
+        assert!(
+            runner::group_alive(old_pgid),
+            "background sleep trapping TERM should still be alive"
+        );
+
+        state
+            .start_process("raceproj", "svc")
+            .expect("second start");
+        let new_pgid = state
+            .snapshot()
+            .processes
+            .into_iter()
+            .find(|p| p.project_id == "raceproj" && p.process_id == "svc")
+            .and_then(|p| p.pid)
+            .expect("second run pid");
+        assert_ne!(old_pgid, new_pgid);
+
+        stop_thread
+            .join()
+            .expect("stop thread panicked")
+            .expect("old stop_process failed");
+
+        let snap_after = state.snapshot();
+        let proc_after = snap_after
+            .processes
+            .into_iter()
+            .find(|p| p.project_id == "raceproj" && p.process_id == "svc")
+            .expect("proc_after");
+        assert!(
+            matches!(
+                proc_after.status,
+                ProcessStatus::Starting | ProcessStatus::Running
+            ),
+            "newer run should still be Starting/Running, got {:?}",
+            proc_after.status
+        );
+        assert_eq!(proc_after.pid, Some(new_pgid));
+        assert!(runner::group_alive(new_pgid));
+
+        let _ = state.stop_all();
+        let _ = runner::stop_group(old_pgid, Duration::from_millis(100));
+        let _ = runner::stop_group(new_pgid, Duration::from_millis(100));
+    }
+
+    #[test]
+    fn save_project_rejects_removing_running_process() {
+        let work_dir = TempDir::new("remove-running-work");
+        let mut proj = make_project(
+            "editproj",
+            &work_dir.path.to_string_lossy(),
+            vec![
+                make_process("p1", "sh -c 'sleep 300'", vec![], true),
+                make_process("p2", "sh -c 'sleep 300'", vec![], false),
+            ],
+        );
+        let (_cfg_dir, app) = setup_mock_app("remove-running", vec![proj.clone()]);
+        let state = app.state::<AppState>();
+
+        state.start_process("editproj", "p1").expect("start p1");
+
+        proj.processes.retain(|p| p.id != "p1");
+        let res = state.save_project(proj.clone()).expect("save_project");
+        assert!(
+            res.errors.iter().any(|e| {
+                e.field == "processes" && e.message == "Dừng process p1 trước khi xóa nó"
+            }),
+            "expected FieldError rejecting removal of running p1, got: {:?}",
+            res.errors
+        );
+        assert_eq!(state.snapshot().projects[0].processes.len(), 2);
+
+        state.stop_process("editproj", "p1").expect("stop p1");
+        let res_after = state.save_project(proj).expect("save_project after stop");
+        assert!(res_after.errors.is_empty());
+        assert_eq!(state.snapshot().projects[0].processes.len(), 1);
+
+        let _ = state.stop_all();
+    }
 }
