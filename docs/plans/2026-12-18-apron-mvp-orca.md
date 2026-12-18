@@ -1,9 +1,9 @@
 # Plan: Apron MVP, chạy song song bằng Orca workers
-Doc: APRON-PLAN-002    Version: v4    Updated: 2026-12-18 10:22
+Doc: APRON-PLAN-002    Version: v5    Updated: 2026-12-18 13:37
 Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: approved    Type: plan    Approved by: người dùng, 2026-12-18 09:29
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Supersedes: docs/plans/2026-12-18-apron-tauri.md (APRON-PLAN-001, bản chạy một phiên)
-Review round: 2 (vòng 1 trên `f3a0ea8`/`4487555`; sửa gộp `145d345` và `291a3bf`; vòng 2 đang chạy)
+Review round: 3 (vòng 3 do người dùng cho phép; mọi lượt review cuối đều PASS)
 
 ## Overview
 Làm MVP từ khung tới gói `.deb` bằng nhiều worker chạy song song. Lead (Claude, phiên này) giữ hợp đồng chung, gộp code, nghiệm thu từng AC. Worker viết code là `antigravity` với model `gemini-4-hydrogen`, effort `medium` (người dùng chọn 2026-12-18); review do subagent `reviewer` của Claude làm (khác provider với người viết). Mỗi worker có worktree và nhánh riêng; chỉ lead gộp vào `main` và push.
@@ -215,7 +215,7 @@ Acceptance: - [ ] mỗi lượt trả danh sách phát hiện có mức độ v�
 Verify: - [ ] báo cáo của 4 worker
 Depends on: 10, 11 (a, b, c); 12 (d)
 Write scope: không (chỉ đọc)
-Status: todo
+Status: done (4 lượt vòng 1, 4 lượt vòng 2, 1 lượt vòng 3; kết quả ở các mục review bên dưới)
 
 ### Sửa sau review
 Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách từ `main` (worktree cũ đã dọn ngay sau khi gộp, theo yêu cầu người dùng 2026-12-18). Tối đa 2 vòng sửa-review; ghi số vòng ở đầu plan. Sau vòng 2 còn tồn đọng thì dừng và báo người dùng.
@@ -235,7 +235,36 @@ Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách
 - Frontend trên `291a3bf`: BLOCK. F1, F2 đã đóng; lỗi mới B1: log đứng hình khi một process đủ 5000 dòng (memo `filtered` chỉ giữ chỉ số nên không đổi). Sửa nhỏ nhất: thêm bộ đếm `version` vào `LogBuffers` và đưa vào giá trị memo, kèm test vượt ngưỡng.
 - Theo quy tắc tối đa 2 vòng: dừng, báo người dùng quyết định (2026-12-18).
 - Người dùng cho sửa vòng 3 (2026-12-18): worker `ctx_8c32c3f2c56f` (nhánh `apron-fix-r3`, tách từ `edcca23`) chỉ sửa B1 và N1; sau đó một lượt review ngắn chỉ cho 2 lỗi này.
+- Vòng 3: sửa gộp `aa594d6`; review ngắn PASS (B1 tái hiện ở `edcca23`, hết ở `aa594d6`; tương phản 4.80:1).
 - `verify.sh full` trên `main` sau khi gộp sửa: qua (69 test, `Apron_0.1.0_amd64.deb` 4.81 MiB).
+
+### Nghiệm thu (T14, lead, 2026-12-18 13:45, trên `aa594d6`)
+`verify-receipt run full -- scripts/verify.sh full`: exit 0 (70 test, `Apron_0.1.0_amd64.deb` 4.81 MiB). "Người dùng" = cần người dùng thử tay.
+
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| AC1 | đạt | test `config::` (seed, file hỏng giữ nguyên); app thật tạo `projects.json` 3 dự án (ảnh t10/00); lưu khi file hỏng bị chặn (`save_and_delete_blocked_when_config_error_set`) |
+| AC2 | đạt | 10 test `config::validate`; lỗi đúng dòng form (`process_field_error_tracks_uid_after_removal`, review vòng 2) |
+| AC3 | đạt một phần | liệt kê script từ `package.json` (t10 bước 6); hộp chọn thư mục gốc không điều khiển được bằng WebDriver: người dùng |
+| AC4 | đạt | `runner::start…`; english-study chạy qua app, 5373 trả 200 (t10/01); mở từ icon: người dùng (AC19) |
+| AC5 | đạt | `runner::stop_kills_group…`; dừng english-study, 4310/5373 trống trong 10 s (t10/02) |
+| AC6 | đạt | `exit_three_sets_failed_and_unseen`; dự án `exit 3` sáng `#ffb000` (t10/07); thông báo desktop chỉ thử ở chế độ best-effort |
+| AC7 | đạt | `port_busy_detected_by_watcher_and_blocks_start`; `http.server 5273` làm net-dojo hiện Cổng bị chiếm kèm PID (t10/05, fix-ui/1024); hộp xác nhận gốc: người dùng |
+| AC8 | đạt | `runner::per_process…` |
+| AC9 | đạt | `logs::`; log kube-dojo có màu, tab, tìm, lọc lỗi (t10/03-04); không đứng hình ở 5000 dòng (vòng 3) |
+| AC10 | đạt | `ports::from_log` |
+| AC11 | đạt | nhắc "chạy lại để áp dụng" (t10/08); chặn xóa khi chạy; chặn bỏ process đang chạy (`save_project_rejects_removing_running_process`) |
+| AC12 | đạt một phần | menu khay có dự án lúc mở (`init_emits_seeded_projects_for_tray_and_ui`); tray đăng ký D-Bus (T8); ẩn khi đóng, mở lại, chạy/dừng từ khay: người dùng |
+| AC13 | đạt một phần | mở lần hai thoát, một PID (T8); focus cửa sổ cũ: người dùng |
+| AC14 | đạt | net-dojo nhận lại sau `kill -9`, dừng được (t10/09); kiểm boot id + giờ bắt đầu (review security vòng 2 PASS) |
+| AC15 | đạt | lệnh mở web/thư mục trả về không lỗi (t10 bước 8) |
+| AC16 | đạt | `commands::unknown_id…`; capabilities chỉ listen/unlisten; CSP không nguồn remote (review security PASS) |
+| AC17 | đạt | review UI vòng 2 (`#ffb000` chỉ cho thay đổi chưa xem); `impeccable detect` không mức chặn; có `DESIGN.md` |
+| AC18 | đạt | review UI vòng 2 + vòng 3 (chữ trạng thái trên thẻ, viền ô nhập ≥3:1, chữ chạy 4.80:1) |
+| AC19 | đạt một phần | build `.deb` có `Apron.desktop` (Name=Apron, Icon=apron); cài bằng `sudo dpkg -i`, mở từ menu, english-study tìm thấy `node`: người dùng |
+| AC20 | đạt | `git status` english-study, net-dojo sạch; kube-dojo chỉ `.gitignore` sửa ngày 2026-12-15 (trước phiên này); `apron.py` trả HTTP 200 trên 4999 |
+
+Tồn đọng không chặn (theo dõi): group mồ côi có leader đã chết thì không nhận lại; không có lệnh nạp lại cấu hình sau khi sửa file hỏng; tên script bắt đầu bằng `-`; chưa có test cho nhánh kiểm danh tính lúc dừng.
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
