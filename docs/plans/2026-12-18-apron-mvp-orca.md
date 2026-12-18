@@ -297,3 +297,7 @@ Không AC nào thiếu task; task nào cũng phủ ít nhất một AC.
 
 ## Open questions
 - Không còn. Người dùng đã duyệt plan lúc 2026-12-18 09:29; lead bắt đầu T1, worker chạy theo từng wave.
+
+## Đợt làm lại giao diện (APRON-SPEC-002)
+- 2026-12-18: người dùng chê UI thẻ lên máy bay; qua 4 lượt chọn hướng (`impeccable`), chọn "giao diện chuẩn, sạch". Spec `docs/specs/2026-12-18-apron-ui-clean.md` duyệt, bản phác `docs/design/ui-clean-sketch.html`.
+- Worker antigravity `ctx_189b99934797` (nhánh `apron-ui-clean`, từ `1c023e9`) làm AC1-AC12. Review: Claude `reviewer`, frontend + UI. Review round: 0.
