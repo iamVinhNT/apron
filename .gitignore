@@ -8,3 +8,9 @@ __pycache__/
 
 # Brainstorming companion scratch files
 /.superpowers/
+
+# Tauri generated schemas
+/src-tauri/gen/
+
+# Playwright MCP screenshots and logs
+/.playwright-mcp/

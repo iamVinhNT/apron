@@ -1,5 +1,5 @@
 # Plan: Apron MVP, chạy song song bằng Orca workers
-Doc: APRON-PLAN-002    Version: v2    Updated: 2026-12-18 09:29
+Doc: APRON-PLAN-002    Version: v3    Updated: 2026-12-18 09:59
 Spec: docs/specs/2026-12-18-apron-tauri.md (APRON-SPEC-001 v4, approved)    Status: approved    Type: plan    Approved by: người dùng, 2026-12-18 09:29
 Design: docs/specs/2026-12-18-apron-design.md (APRON-DESIGN-001, approved)
 Supersedes: docs/plans/2026-12-18-apron-tauri.md (APRON-PLAN-001, bản chạy một phiên)
@@ -26,6 +26,17 @@ T1 (lead: khung + hợp đồng)
 - Dừng process bằng `process_group(0)` + `killpg` (crate `nix`): SIGTERM, sau 8 s SIGKILL.
 - Plugin chính thức: `single-instance`, `opener`, `dialog`, `notification`; khay dùng feature `tray-icon`.
 
+### Hợp đồng đã chốt ở T1 (đọc code, không đọc lại ở đây)
+- File hợp đồng, chỉ lead sửa: mọi `Cargo.toml`, `crates/shared/src/lib.rs`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src-tauri/capabilities/`, `ui/src/api.rs`, `ui/src/view.rs` (nhãn trạng thái, định dạng giờ, `act`, `confirm`), `ui/src/mock.rs` (dữ liệu giả), danh sách `mod` trong `ui/src/main.rs`, `ui/index.html`, `ui/style/tokens.css`, `scripts/verify.sh`.
+- Chữ ký trong file của worker cũng là hợp đồng: worker điền thân hàm, không đổi chữ ký. Riêng `state.rs` (T7) được đổi field private tùy ý.
+- `state.json` thuộc `orphans.rs` (T8); `config.rs` (T2) chỉ lo `projects.json`.
+- `icons::IconName`, `Icon`, `IconButton` dùng chung cho T5, T6, T9; T5 vẽ SVG.
+- Lệnh `subscribe_logs` thay kênh cũ: backend chỉ đẩy log vào một Channel tại một thời điểm.
+- Mỗi dòng `state` đổi xong thì emit `apron://state` rồi gọi `tray::refresh`.
+- `ui/src/main.rs` có `#![allow(dead_code)]` tới khi T10 nối xong; T10 bỏ dòng này.
+- Hộp xác nhận dùng `window.confirm` (`view::confirm`); đổi sang dialog trong app nếu trông lệch.
+- `trunk` chạy với `data-wasm-opt="0"` vì tải `wasm-opt` bị timeout trên máy này.
+
 ## Quy tắc cho mọi worker (chèn vào đầu mỗi worker spec)
 - Đọc trước: spec `docs/specs/2026-12-18-apron-tauri.md` (các AC được giao), thiết kế `docs/specs/2026-12-18-apron-design.md`, plan này (task của mình).
 - Chỉ sửa file trong "Write scope". Không sửa spec, plan, file hợp đồng, 3 repo dự án (`~/DEV/english-study`, `~/DEV/kube-dojo`, `~/DEV/net-dojo`).
@@ -48,17 +59,18 @@ Verify: - [ ] `scripts/verify.sh full` - [ ] chụp màn hình cửa sổ
 Depends on: cài xong `trunk`
 Write scope (sole owner): toàn repo    Off limits: `docs/specs/`
 Shared interface/resource: định nghĩa hợp đồng chung
-Status: todo
+Status: done (2026-12-18 09:59)
+Evidence: `verify-receipt run full -- scripts/verify.sh full` exit 0 (fmt, clippy host + wasm, 2 test, `trunk build --release`, `Apron_0.1.0_amd64.deb` 4.37 MiB). `cargo tauri dev` chạy `target/debug/apron`; không chụp được cửa sổ vì GNOME Wayland chặn screenshot, nên chụp UI stub qua Playwright ở `localhost:1420`. Icon app là bản tạm, T11 thay.
 
 ### Checkpoint: sau wave 0
-- [ ] Hợp đồng đã chốt và push lên `main`; worker wave 1 tách nhánh từ commit này
+- [x] Hợp đồng đã chốt và commit trên `main`; worker wave 1 tách nhánh từ commit này
 
 ### Wave 1 (5 worker `claude` song song; khởi động 4, worker thứ 5 bắt đầu khi có worker xong)
 
 ### Task 2: Module cấu hình
 Type: implement    Size: S
 Covers: AC1, AC2 (backend)
-Description: `config.rs`: đọc/ghi `projects.json` và `state.json` (đường dẫn truyền vào), tạo dữ liệu mẫu lần đầu, kiểm tra hợp lệ (thư mục, tên trùng, có process, cổng 1–65535), cảnh báo cổng trùng giữa dự án, đọc script từ `package.json` (cho AC3). File hỏng thì trả lỗi kèm đường dẫn, không ghi đè.
+Description: `config.rs`: đọc/ghi `projects.json` (đường dẫn truyền vào; `state.json` thuộc T8), tạo dữ liệu mẫu lần đầu, kiểm tra hợp lệ (thư mục, tên trùng, có process, cổng 1–65535), cảnh báo cổng trùng giữa dự án, đọc script từ `package.json` (cho AC3). File hỏng thì trả lỗi kèm đường dẫn, không ghi đè.
 Acceptance: - [ ] dữ liệu mẫu đúng thiết kế - [ ] file hỏng giữ nguyên, trả lỗi - [ ] mỗi luật kiểm tra có test
 Verify: - [ ] `cargo test -p apron config::`
 Depends on: 1
