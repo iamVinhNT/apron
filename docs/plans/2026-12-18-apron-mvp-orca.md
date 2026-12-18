@@ -122,6 +122,7 @@ Status: todo
 - Sự cố: `new-child` tách nhánh từ `origin/main` cũ (`d0ec1b4`), không có T1. Lead đã báo worker `git merge --ff-only main`. Từ T6 trở đi dùng `--base-branch main`.
 
 - T6 `ctx_cb9f6917126a` (từ `fa4e1fa`).
+- Đã dọn worktree và nhánh của T2–T5 sau khi gộp; ảnh của T5 chép vào `.playwright-mcp/t5/` (không commit).
 - Đã gộp: T2 (`aaa52da`), T3 (`3e08fb6`), T4 (`47c5351`), T5 (`582fa16`); `verify.sh changed` trên `main` qua (36 test backend + 2 UI).
 
 ### Dispatch wave 2 (khởi động sớm vì phụ thuộc đã gộp)
@@ -211,7 +212,7 @@ Write scope: không (chỉ đọc)
 Status: todo
 
 ### Sửa sau review
-Lead gửi từng phát hiện chặn về worker `antigravity` đã viết phần đó (`send` tới dispatch cũ). Tối đa 2 vòng sửa-review; ghi số vòng ở đầu plan. Sau vòng 2 còn tồn đọng thì dừng và báo người dùng.
+Lead gửi từng phát hiện chặn cho một worker `antigravity` mới tách từ `main` (worktree cũ đã dọn ngay sau khi gộp, theo yêu cầu người dùng 2026-12-18). Tối đa 2 vòng sửa-review; ghi số vòng ở đầu plan. Sau vòng 2 còn tồn đọng thì dừng và báo người dùng.
 
 ### Task 14: Nghiệm thu và bàn giao (lead)
 Type: review (lead)    Size: S
